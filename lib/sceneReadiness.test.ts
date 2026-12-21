@@ -23,7 +23,7 @@ describe("sceneReadiness", () => {
     expect(snap.assetsLoaded).toBe(false);
     expect(snap.progress).toBe(12);
     expect(snap.webglUnavailable).toBe(false);
-    expect(snap.stageLabel).toBe("BOOT");
+    expect(snap.stageLabel).toBe("LOADING");
   });
 
   it("advances monotonically through milestones and completes after first frame", () => {
@@ -34,11 +34,11 @@ describe("sceneReadiness", () => {
 
     markCanvasReady();
     expect(getSceneReadinessSnapshot().progress).toBe(30);
-    expect(getSceneReadinessSnapshot().stageLabel).toBe("WEBGL");
+    expect(getSceneReadinessSnapshot().stageLabel).toBe("SCENE");
 
     markLogoReady();
     expect(getSceneReadinessSnapshot().progress).toBe(55);
-    expect(getSceneReadinessSnapshot().stageLabel).toBe("MODEL");
+    expect(getSceneReadinessSnapshot().stageLabel).toBe("LOGO");
 
     markRingsReady();
     expect(getSceneReadinessSnapshot().progress).toBe(75);
@@ -48,7 +48,7 @@ describe("sceneReadiness", () => {
     expect(getSceneReadinessSnapshot().progress).toBe(90);
     expect(getSceneReadinessSnapshot().assetsLoaded).toBe(true);
     expect(getSceneReadinessSnapshot().ready).toBe(false);
-    expect(getSceneReadinessSnapshot().stageLabel).toBe("TYPE");
+    expect(getSceneReadinessSnapshot().stageLabel).toBe("HEADLINE");
 
     markFirstFrameReady();
     expect(getSceneReadinessSnapshot().progress).toBe(100);

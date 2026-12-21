@@ -3,11 +3,11 @@
 import { useSyncExternalStore } from "react";
 
 export type ReadinessStageLabel =
-  | "BOOT"
-  | "WEBGL"
-  | "MODEL"
+  | "LOADING"
+  | "SCENE"
+  | "LOGO"
   | "RINGS"
-  | "TYPE"
+  | "HEADLINE"
   | "READY";
 
 export interface SceneReadinessSnapshot {
@@ -43,7 +43,7 @@ const SSR_SNAPSHOT: SceneReadinessSnapshot = {
   assetsLoaded: false,
   progress: 12,
   webglUnavailable: false,
-  stageLabel: "BOOT",
+  stageLabel: "LOADING",
 };
 
 let flags: ReadinessFlags = { ...INITIAL_FLAGS };
@@ -78,15 +78,15 @@ function computeSnapshot(state: ReadinessFlags): SceneReadinessSnapshot {
   }
 
   let progress = 12;
-  let stageLabel: ReadinessStageLabel = "BOOT";
+  let stageLabel: ReadinessStageLabel = "LOADING";
 
   if (state.canvasReady) {
     progress += 18;
-    stageLabel = "WEBGL";
+    stageLabel = "SCENE";
   }
   if (state.logoReady) {
     progress += 25;
-    stageLabel = "MODEL";
+    stageLabel = "LOGO";
   }
   if (state.ringsReady) {
     progress += 20;
@@ -94,7 +94,7 @@ function computeSnapshot(state: ReadinessFlags): SceneReadinessSnapshot {
   }
   if (state.headlineReady) {
     progress += 15;
-    stageLabel = "TYPE";
+    stageLabel = "HEADLINE";
   }
 
   return {
