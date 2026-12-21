@@ -1,7 +1,12 @@
 import { Footer, Blog, Contact } from "@/components";
 import ScrollytellingSingularity from "@/components/scrollytelling/ScrollytellingSingularity";
+import { fetchOpenriseProjects } from "@/lib/projects";
 
-export default function Home() {
+export const revalidate = 3600;
+
+export default async function Home() {
+  const { featuredProjects, allProjects } = await fetchOpenriseProjects();
+
   return (
     <>
       <div className="fixed inset-0 -z-10 pointer-events-none bg-[#242423]">
@@ -9,7 +14,10 @@ export default function Home() {
       </div>
 
       <main className="flex-1">
-        <ScrollytellingSingularity />
+        <ScrollytellingSingularity
+          featuredProjects={featuredProjects}
+          allProjects={allProjects}
+        />
         <Blog />
         <Contact />
       </main>

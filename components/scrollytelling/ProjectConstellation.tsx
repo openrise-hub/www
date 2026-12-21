@@ -1,57 +1,32 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { GithubIcon, ArrowRightIcon } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import { ArrowRightIcon, GithubIcon, XIcon } from "@/components/ui";
+import { captureEvent } from "@/components/providers/PostHogProvider";
+import type { OpenriseProject, ProjectCategory } from "@/lib/projects";
 import { subscribeRingSync, type RingSyncData } from "./ringSync";
-
-interface Repository {
-  id: number;
-  name: string;
-  description: string | null;
-  html_url: string;
-  language: string | null;
-  stargazers_count: number;
-}
-
-const FALLBACK_REPOS: Repository[] = [
-  {
-    id: 1,
-    name: "forge",
-    description: "High-performance extensible CLI framework and developer toolkit in Rust.",
-    html_url: "https://github.com/openrise-hub",
-    language: "Rust",
-    stargazers_count: 142,
-  },
-  {
-    id: 2,
-    name: "sentinel",
-    description: "Automated dependency health, vulnerability, and license compliance auditing engine.",
-    html_url: "https://github.com/openrise-hub",
-    language: "TypeScript",
-    stargazers_count: 98,
-  },
-  {
-    id: 3,
-    name: "orbit",
-    description: "Distributed peer telemetry mesh and real-time coordination RPC protocol.",
-    html_url: "https://github.com/openrise-hub",
-    language: "Go",
-    stargazers_count: 87,
-  },
-  {
-    id: 4,
-    name: "core",
-    description: "Central monorepo containing design tokens, base utilities, and shared protocols.",
-    html_url: "https://github.com/openrise-hub",
-    language: "TypeScript",
-    stargazers_count: 215,
-  },
-];
 
 const ROW_ANGLES = {
   left: [158 * (Math.PI / 180), 202 * (Math.PI / 180)],
   right: [22 * (Math.PI / 180), 338 * (Math.PI / 180)],
 };
+
+const CATEGORY_TABS: { value: "all" | ProjectCategory; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "apps", label: "Apps" },
+  { value: "devtools", label: "Dev & NetOps" },
+  { value: "ai", label: "AI & MCP" },
+];
 
 interface CachedRect {
   left: number;
@@ -61,8 +36,66 @@ interface CachedRect {
   height: number;
 }
 
-export default function ProjectConstellation({ isActive = false }: { isActive?: boolean }) {
-  const [repos, setRepos] = useState<Repository[]>(FALLBACK_REPOS);
+interface ProjectConstellationProps {
+  featuredProjects: OpenriseProject[];
+  allProjects: OpenriseProject[];
+  isActive?: boolean;
+}
+
+function ProjectCardItem({ project }: { project: OpenriseProject }) {
+  return (
+    <article className="flex flex-col gap-3 p-4 bg-[#242423] border border-[rgba(249,233,0,0.18)] hover:border-lemon transition-[border-color,background-color] duration-200">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-mono text-sm font-semibold text-foreground tracking-wide truncate">
+            {project.name}
+          </h3>
+          {project.language && (
+            <span className="text-[0.68rem] font-mono uppercase tracking-wider text-[#9bb0bc]">
+              {project.language}
+            </span>
+          )}
+        </div>
+        <span className="text-[0.68rem] font-mono text-lemon tabular-nums shrink-0">
+          ★ {project.stars}
+        </span>
+      </div>
+      <p className="text-xs text-[#c5cdc8] leading-relaxed line-clamp-3">
+        {project.description}
+      </p>
+      <div className="mt-auto pt-3 border-t border-white/10 flex flex-wrap items-center gap-3">
+        <a
+          href={project.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => captureEvent("catalog_project_github_clicked", { project: project.name })}
+          className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-lemon hover:underline cursor-target"
+        >
+          <GithubIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Code</span>
+        </a>
+        {project.liveUrl && (
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => captureEvent("catalog_project_live_clicked", { project: project.name })}
+            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-foreground hover:text-lemon transition-colors cursor-target"
+          >
+            <span>Live</span>
+            <ArrowRightIcon className="w-3 h-3" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function ProjectConstellation({
+  featuredProjects,
+  allProjects,
+  isActive = false,
+}: ProjectConstellationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const leftCardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const rightCardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -78,24 +111,7 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
   const tipRefs = useRef<(HTMLElement | null)[]>([]);
   const nodeRefs = useRef<(HTMLElement | null)[]>([]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("https://api.github.com/orgs/openrise-hub/repos", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const filtered = data
-            .filter((r: Repository) => r.name !== "www")
-            .sort((a: Repository, b: Repository) => (b.stargazers_count ?? 0) - (a.stargazers_count ?? 0))
-            .slice(0, 4);
-          if (filtered.length >= 2) {
-            setRepos(filtered);
-          }
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
+  const featured = useMemo(() => featuredProjects.slice(0, 4), [featuredProjects]);
 
   const updateTendrilsFromCache = useCallback((cx: number, cy: number) => {
     const cRect = containerRectRef.current;
@@ -210,7 +226,7 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
       observer?.disconnect();
       window.removeEventListener("resize", measureRects);
     };
-  }, [measureRects, repos, isActive]);
+  }, [measureRects, featured, isActive]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -224,8 +240,11 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
     return () => unsubscribe();
   }, [isActive, updateTendrilsFromCache]);
 
-  const leftRepos = repos.slice(0, 2);
-  const rightRepos = repos.slice(2, 4);
+  const leftRepos = featured.slice(0, 2);
+  const rightRepos = featured.slice(2, 4);
+
+  const filterByCategory = (tab: "all" | ProjectCategory) =>
+    tab === "all" ? allProjects : allProjects.filter((p) => p.category === tab);
 
   return (
     <div
@@ -314,9 +333,10 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
         {leftRepos.map((repo, idx) => (
           <a
             key={repo.id}
-            href={repo.html_url}
+            href={repo.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => captureEvent("featured_project_clicked", { project: repo.name })}
             ref={(el) => {
               leftCardRefs.current[idx] = el;
             }}
@@ -325,24 +345,24 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
           >
             <div className="sing-card-head">
               <span className="sing-card-ico">
-                <GithubIcon className="w-5 h-5" />
+                <GithubIcon className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
                 <span className="sing-card-name truncate">{repo.name}</span>
                 {repo.language && (
-                  <span className="text-[0.62rem] text-slate font-mono tracking-wider uppercase">
+                  <span className="text-[0.65rem] text-[#9bb0bc] font-mono tracking-wider uppercase">
                     {repo.language}
                   </span>
                 )}
               </div>
             </div>
-            <p className="sing-card-tag">
-              {repo.description || "Open source software tool by Openrise Collective."}
-            </p>
+            <p className="sing-card-tag">{repo.description}</p>
             <div className="sing-card-cta">
-              <span>★ {repo.stargazers_count} Stars</span>
+              <span className="tabular-nums">
+                ★ {repo.stars} {repo.stars === 1 ? "Star" : "Stars"}
+              </span>
               <span className="flex items-center gap-1 font-mono text-[0.65rem] text-lemon">
-                VIEW CODE <ArrowRightIcon className="w-3.5 h-3.5" />
+                VIEW CODE <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
           </a>
@@ -353,9 +373,10 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
         {rightRepos.map((repo, idx) => (
           <a
             key={repo.id}
-            href={repo.html_url}
+            href={repo.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => captureEvent("featured_project_clicked", { project: repo.name })}
             ref={(el) => {
               rightCardRefs.current[idx] = el;
             }}
@@ -364,28 +385,107 @@ export default function ProjectConstellation({ isActive = false }: { isActive?: 
           >
             <div className="sing-card-head">
               <span className="sing-card-ico">
-                <GithubIcon className="w-5 h-5" />
+                <GithubIcon className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
                 <span className="sing-card-name truncate">{repo.name}</span>
                 {repo.language && (
-                  <span className="text-[0.62rem] text-slate font-mono tracking-wider uppercase">
+                  <span className="text-[0.65rem] text-[#9bb0bc] font-mono tracking-wider uppercase">
                     {repo.language}
                   </span>
                 )}
               </div>
             </div>
-            <p className="sing-card-tag">
-              {repo.description || "Open source software tool by Openrise Collective."}
-            </p>
+            <p className="sing-card-tag">{repo.description}</p>
             <div className="sing-card-cta">
-              <span>★ {repo.stargazers_count} Stars</span>
+              <span className="tabular-nums">
+                ★ {repo.stars} {repo.stars === 1 ? "Star" : "Stars"}
+              </span>
               <span className="flex items-center gap-1 font-mono text-[0.65rem] text-lemon">
-                VIEW CODE <ArrowRightIcon className="w-3.5 h-3.5" />
+                VIEW CODE <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
           </a>
         ))}
+      </div>
+
+      <div className="sing-const-footer pointer-events-auto">
+        <Dialog
+          onOpenChange={(open) => {
+            if (open) {
+              captureEvent("catalog_dialog_opened", { total_projects: allProjects.length });
+            }
+          }}
+        >
+          <DialogTrigger
+            className={`sing-cta sing-cta--ghost !h-11 !px-5 !text-xs !bg-[#1d1d1c]/95 backdrop-blur-md ${
+              isActive ? "cursor-target" : "pointer-events-none"
+            }`}
+          >
+            <span>Explore All {allProjects.length} Projects</span>
+            <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          </DialogTrigger>
+          <DialogBackdrop className="openrise-backdrop" />
+          <DialogContent className="openrise-dialog" initialFocus="content">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
+              <div className="min-w-0">
+                <DialogTitle className="text-2xl font-bold text-foreground tracking-tight">
+                  Openrise Ecosystem
+                </DialogTitle>
+                <DialogDescription className="text-sm text-[#b0bab4] mt-1">
+                  Active open-source applications, developer utilities, and MCP servers.
+                </DialogDescription>
+              </div>
+              <DialogClose
+                aria-label="Close project catalog"
+                className="shrink-0 w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon transition-colors cursor-target"
+              >
+                <XIcon className="w-5 h-5" aria-hidden="true" />
+              </DialogClose>
+            </div>
+
+            <Tabs defaultValue="all" className="flex flex-col min-h-0 flex-1 mt-5">
+              <TabsList
+                aria-label="Filter projects by category"
+                className="flex flex-wrap gap-2 pb-4 border-b border-white/10"
+              >
+                {CATEGORY_TABS.map((tab) => {
+                  const count = filterByCategory(tab.value).length;
+                  return (
+                    <TabsTab
+                      key={tab.value}
+                      value={tab.value}
+                      className="px-3.5 min-h-10 font-mono text-xs uppercase tracking-wider border border-white/15 text-[#c5cdc8] hover:border-lemon hover:text-foreground data-selected:bg-lemon data-selected:text-[#1a1a19] data-selected:border-lemon data-selected:font-bold transition-[background-color,color,border-color] duration-150 cursor-target"
+                    >
+                      {tab.label} ({count})
+                    </TabsTab>
+                  );
+                })}
+              </TabsList>
+
+              <div className="min-h-0 flex-1 overflow-y-auto pt-4 pr-1 overscroll-contain">
+                {CATEGORY_TABS.map((tab) => {
+                  const items = filterByCategory(tab.value);
+                  return (
+                    <TabsPanel key={tab.value} value={tab.value}>
+                      {items.length === 0 ? (
+                        <p className="text-sm text-[#b0bab4] py-6">
+                          No projects in this category yet.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-2">
+                          {items.map((project) => (
+                            <ProjectCardItem key={project.id} project={project} />
+                          ))}
+                        </div>
+                      )}
+                    </TabsPanel>
+                  );
+                })}
+              </div>
+            </Tabs>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
