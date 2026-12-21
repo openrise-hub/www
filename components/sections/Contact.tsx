@@ -6,11 +6,12 @@ import { siteConfig } from "@/lib";
 
 export default function Contact() {
   return (
-    <section id="contact" className="py-28 px-6 relative z-10 border-t border-[rgba(249,233,0,0.12)]">
+    <section id="contact" className="py-28 px-6 relative border-t border-[rgba(249,233,0,0.12)]">
       <div className="max-w-6xl mx-auto">
-        <div className="relative overflow-hidden rounded-none p-8 md:p-14 bg-gradient-to-b from-[rgba(45,45,43,0.9)] to-[rgba(30,30,29,0.95)] border border-[rgba(249,233,0,0.35)] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] mb-16">
-          <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-10">
-            <div className="max-w-2xl">
+        <div className="relative overflow-hidden rounded-none p-8 md:p-14 border border-[rgba(249,233,0,0.35)] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] mb-16">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(45,45,43,0.9)] to-[rgba(30,30,29,0.95)]" />
+          <div className="relative flex flex-col lg:flex-row items-center justify-between gap-10">
+            <div className="max-w-2xl relative z-10">
               <span className="text-xs font-mono tracking-[0.28em] text-lemon uppercase font-semibold block mb-4">
                 LAUNCHPAD
               </span>
@@ -48,7 +49,7 @@ export default function Contact() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6">
           <a
             href={siteConfig.links.mailto}
             className="flex items-center gap-4 p-5 rounded-none bg-[rgba(36,36,35,0.6)] backdrop-blur-md border border-[rgba(249,233,0,0.15)] hover:border-lemon transition-all duration-300 cursor-target group"

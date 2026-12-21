@@ -1,33 +1,146 @@
 'use client';
 
-import { Canvas } from '@react-three/fiber';
-import { Preload, View } from '@react-three/drei';
-import { ReactNode, useRef } from 'react';
+import {
+  Component,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { Canvas } from "@react-three/fiber";
+import { Preload, View } from "@react-three/drei";
+
+interface WebGLStatusValue {
+  available: boolean;
+  contextLost: boolean;
+}
+
+const WebGLStatusContext = createContext<WebGLStatusValue>({
+  available: true,
+  contextLost: false,
+});
+
+export function useWebGLStatus(): WebGLStatusValue {
+  return useContext(WebGLStatusContext);
+}
+
+let cachedWebGLSupport: boolean | null = null;
+
+function getClientWebGLSupport(): boolean {
+  if (cachedWebGLSupport !== null) return cachedWebGLSupport;
+  try {
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false });
+    cachedWebGLSupport = Boolean(gl);
+  } catch {
+    cachedWebGLSupport = false;
+  }
+  return cachedWebGLSupport;
+}
+
+function subscribeNoop(): () => void {
+  return () => {};
+}
+
+class WebGLErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
 
 export default function GlobalCanvas({ children }: { children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const webglSupported = useSyncExternalStore(
+    subscribeNoop,
+    getClientWebGLSupport,
+    () => true
+  );
+  const [boundaryFailed, setBoundaryFailed] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
+
+  const hasWebGL = webglSupported && !boundaryFailed;
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, []);
+
+  const status = useMemo<WebGLStatusValue>(
+    () => ({
+      available: hasWebGL && !contextLost,
+      contextLost,
+    }),
+    [hasWebGL, contextLost]
+  );
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {children}
-      <Canvas
-        eventSource={containerRef as React.RefObject<HTMLDivElement>}
-        eventPrefix="client"
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          pointerEvents: 'none',
-          zIndex: 0,
-        }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        frameloop="always"
-      >
-        <View.Port />
-        <Preload all />
-      </Canvas>
-    </div>
+    <WebGLStatusContext.Provider value={status}>
+      <div ref={containerRef} style={{ position: "relative", width: "100%", height: "100%" }}>
+        {children}
+        {hasWebGL && (
+          <WebGLErrorBoundary onError={() => setBoundaryFailed(true)}>
+            <Canvas
+              dpr={[1, 2]}
+              eventSource={containerRef as React.RefObject<HTMLDivElement>}
+              eventPrefix="client"
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                width: "100vw",
+                height: "100vh",
+                pointerEvents: "none",
+                zIndex: 0,
+              }}
+              gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+              frameloop="always"
+              onCreated={({ gl }) => {
+                cleanupRef.current?.();
+                const canvas = gl.domElement;
+                const onLost = (event: Event) => {
+                  event.preventDefault();
+                  setContextLost(true);
+                };
+                const onRestored = () => {
+                  setContextLost(false);
+                };
+                canvas.addEventListener("webglcontextlost", onLost);
+                canvas.addEventListener("webglcontextrestored", onRestored);
+                cleanupRef.current = () => {
+                  canvas.removeEventListener("webglcontextlost", onLost);
+                  canvas.removeEventListener("webglcontextrestored", onRestored);
+                };
+              }}
+            >
+              <View.Port />
+              <Preload all />
+            </Canvas>
+          </WebGLErrorBoundary>
+        )}
+      </div>
+    </WebGLStatusContext.Provider>
   );
 }

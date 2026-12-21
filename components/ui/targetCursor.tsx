@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useCallback, useMemo } from 'react';
 import { gsap } from 'gsap';
+import { usePrefersReducedMotion } from '@/lib/reducedMotion';
 
 export interface TargetCursorProps {
   targetSelector?: string;
@@ -27,6 +28,7 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
   const targetCornerPositionsRef = useRef<{ x: number; y: number }[] | null>(null);
   const tickerFnRef = useRef<(() => void) | null>(null);
   const activeStrengthRef = useRef({ current: 0 });
+  const reducedMotion = usePrefersReducedMotion();
 
   const isTouchDevice = useMemo(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
@@ -46,7 +48,7 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isTouchDevice || !cursorRef.current) return;
+    if (reducedMotion || isTouchDevice || !cursorRef.current) return;
 
     const activeStrengthObj = activeStrengthRef.current;
 
@@ -282,19 +284,19 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
       targetCornerPositionsRef.current = null;
       activeStrengthObj.current = 0;
     };
-  }, [targetSelector, spinDuration, moveCursor, constants, hideDefaultCursor, isTouchDevice, hoverDuration, parallaxOn]);
+  }, [targetSelector, spinDuration, moveCursor, constants, hideDefaultCursor, isTouchDevice, reducedMotion, hoverDuration, parallaxOn]);
 
   useEffect(() => {
-    if (isTouchDevice || !cursorRef.current || !spinTl.current) return;
+    if (reducedMotion || isTouchDevice || !cursorRef.current || !spinTl.current) return;
     if (spinTl.current.isActive()) {
       spinTl.current.kill();
       spinTl.current = gsap
         .timeline({ repeat: -1 })
         .to(cursorRef.current, { rotation: '+=360', duration: spinDuration, ease: 'none' });
     }
-  }, [spinDuration, isTouchDevice]);
+  }, [spinDuration, isTouchDevice, reducedMotion]);
 
-  if (isTouchDevice) {
+  if (reducedMotion || isTouchDevice) {
     return null;
   }
 

@@ -1,10 +1,12 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { View, PerspectiveCamera } from '@react-three/drei';
+import { usePrefersReducedMotion } from '@/lib/reducedMotion';
+import { useWebGLStatus } from '@/components/ui/GlobalCanvas';
 import LogoBlackHole, { ScrollData } from './LogoBlackHole';
 import Hero3DHeadline from './Hero3DHeadline';
 import WordboxPillars from './WordboxPillars';
@@ -31,6 +33,8 @@ export default function ScrollytellingSingularity() {
   const activeStageRef = useRef(0);
   const [activeStage, setActiveStage] = useState(0);
   const lenisRef = useRef<Lenis | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const { available: webglAvailable } = useWebGLStatus();
 
   const scrollDataRef = useRef<ScrollData>({
     progress: 0,
@@ -43,7 +47,7 @@ export default function ScrollytellingSingularity() {
   const hudProgressRef = useRef<HTMLSpanElement>(null);
   const hudBarRef = useRef<HTMLDivElement>(null);
 
-  const scrollToStage = (stageIdx: number) => {
+  const scrollToStage = useCallback((stageIdx: number) => {
     if (!containerRef.current) return;
     const totalScroll = STAGES.length * window.innerHeight;
     const stageFraction = stageIdx === 0 ? 0 : (stageIdx + 0.35) / STAGES.length;
@@ -51,11 +55,11 @@ export default function ScrollytellingSingularity() {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(targetY, { duration: 1.4 });
     } else {
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
+      window.scrollTo({ top: targetY, behavior: 'auto' });
     }
-  };
+  }, []);
 
-  const navigateTo = (rawTarget: string) => {
+  const navigateTo = useCallback((rawTarget: string) => {
     const target = rawTarget.replace('#', '').toLowerCase();
     if (!target) return;
 
@@ -75,28 +79,32 @@ export default function ScrollytellingSingularity() {
         if (lenisRef.current) {
           lenisRef.current.scrollTo(el, { duration: 1.4 });
         } else {
-          el.scrollIntoView({ behavior: 'smooth' });
+          el.scrollIntoView({ behavior: 'auto' });
         }
       }
     }
-  };
+  }, [scrollToStage]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const lenis = new Lenis({
-      duration: 1.6,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    });
-    lenisRef.current = lenis;
+    let lenis: Lenis | null = null;
+    let tickerUpdate: ((time: number) => void) | null = null;
 
-    lenis.on('scroll', ScrollTrigger.update);
-    const tickerUpdate = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-    gsap.ticker.add(tickerUpdate);
-    gsap.ticker.lagSmoothing(0);
+    if (!reducedMotion) {
+      lenis = new Lenis({
+        duration: 1.6,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      });
+      lenisRef.current = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+      tickerUpdate = (time: number) => {
+        lenis?.raf(time * 1000);
+      };
+      gsap.ticker.add(tickerUpdate);
+      gsap.ticker.lagSmoothing(0);
+    }
 
     const handleCustomNav = (e: Event) => {
       const ce = e as CustomEvent<{ target: string }>;
@@ -110,9 +118,7 @@ export default function ScrollytellingSingularity() {
       navigateTo(window.location.hash);
     };
     window.addEventListener('hashchange', handleHash);
-    if (window.location.hash) {
-      setTimeout(handleHash, 300);
-    }
+    const hashTimer = window.location.hash ? window.setTimeout(handleHash, 300) : null;
 
     const ctx = gsap.context(() => {
       const totalStages = STAGES.length;
@@ -164,14 +170,21 @@ export default function ScrollytellingSingularity() {
     }, containerRef);
 
     return () => {
+      if (hashTimer !== null) {
+        window.clearTimeout(hashTimer);
+      }
       ctx.revert();
-      gsap.ticker.remove(tickerUpdate);
-      lenis.destroy();
+      if (tickerUpdate) {
+        gsap.ticker.remove(tickerUpdate);
+      }
+      if (lenis) {
+        lenis.destroy();
+      }
       lenisRef.current = null;
       window.removeEventListener('openrise-nav', handleCustomNav);
       window.removeEventListener('hashchange', handleHash);
     };
-  }, []);
+  }, [navigateTo, reducedMotion]);
 
   return (
     <div
@@ -181,11 +194,13 @@ export default function ScrollytellingSingularity() {
     >
       <div className="sing-sticky-frame">
         <div className="absolute inset-0 z-0 pointer-events-none">
-          <View className="w-full h-full">
-            <PerspectiveCamera makeDefault position={[0, 0, 5]} fov={35} />
-            <LogoBlackHole scrollDataRef={scrollDataRef} />
-            <Hero3DHeadline scrollDataRef={scrollDataRef} />
-          </View>
+          {webglAvailable && (
+            <View className="w-full h-full">
+              <PerspectiveCamera makeDefault position={[0, 0, 5]} fov={35} />
+              <LogoBlackHole scrollDataRef={scrollDataRef} />
+              <Hero3DHeadline scrollDataRef={scrollDataRef} />
+            </View>
+          )}
         </div>
 
         <div className="sing-vignette" />
@@ -234,10 +249,6 @@ export default function ScrollytellingSingularity() {
             <div className="w-full max-w-4xl mx-auto flex flex-col items-center justify-center">
               <span className="sing-kicker relative z-10 !mb-0">Open Source Collective</span>
 
-              <h1 className="sr-only">
-                Build Useful Tools. Empower Open Source.
-              </h1>
-
               <div
                 id="hero-3d-slot"
                 className="relative w-full max-w-3xl flex items-center justify-center pointer-events-none select-none"
@@ -246,7 +257,18 @@ export default function ScrollytellingSingularity() {
                   marginTop: 'clamp(0.5rem, 1.5vh, 1rem)',
                   marginBottom: 'clamp(0.75rem, 2vh, 1.25rem)',
                 }}
-              />
+              >
+                <h1
+                  className={
+                    webglAvailable
+                      ? 'sr-only'
+                      : 'sing-h sing-h--hero text-center text-foreground'
+                  }
+                >
+                  Build Useful Tools.{' '}
+                  <span className="g">Empower</span> Open Source.
+                </h1>
+              </div>
 
               <p className="sing-sub relative z-10 text-center mx-auto max-w-2xl text-[#fcf7f8] !font-bold text-base sm:text-lg md:text-xl leading-relaxed drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)] !mt-0">
                 {siteConfig.description}

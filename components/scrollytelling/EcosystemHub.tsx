@@ -4,6 +4,7 @@ import { useRef, useEffect } from 'react';
 import gsap from 'gsap';
 import { GithubIcon, LinkedinIcon, MailIcon, ArrowRightIcon } from '@/components/ui';
 import { siteConfig } from '@/lib';
+import { usePrefersReducedMotion } from '@/lib/reducedMotion';
 
 interface HubCardData {
   id: string;
@@ -72,12 +73,26 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
   const leftCardsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const rightCardsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const bottomCardRef = useRef<HTMLAnchorElement | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const leftEls = leftCardsRef.current.filter(Boolean) as HTMLAnchorElement[];
     const rightEls = rightCardsRef.current.filter(Boolean) as HTMLAnchorElement[];
     const bottomEl = bottomCardRef.current;
     const allEls = [...leftEls, ...rightEls, ...(bottomEl ? [bottomEl] : [])];
+
+    if (reducedMotion) {
+      gsap.set(allEls, {
+        x: 0,
+        y: 0,
+        z: 0,
+        rotateX: 0,
+        rotateY: 0,
+        scale: 1,
+        opacity: isActive ? 1 : 0,
+      });
+      return;
+    }
 
     if (!isActive) {
       gsap.to(allEls, {
@@ -171,9 +186,10 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
       tl.kill();
       floatTweens.forEach((t) => t.kill());
     };
-  }, [isActive]);
+  }, [isActive, reducedMotion]);
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (reducedMotion) return;
     const card = e.currentTarget;
     const rect = card.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -199,6 +215,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
   };
 
   const handleCardMouseLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (reducedMotion) return;
     const card = e.currentTarget;
     gsap.to(card, {
       rotateX: 0,
