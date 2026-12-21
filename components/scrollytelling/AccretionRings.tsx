@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Font, FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
+import { Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { loadHelvetikerFont } from "@/lib/fontCache";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
+import { markRingsReady } from "@/lib/sceneReadiness";
 import type { ScrollData } from "./LogoBlackHole";
 
 interface RingData {
@@ -103,11 +105,13 @@ function SingleRing({
   data,
   scrollDataRef,
   reducedMotion,
+  onReady,
 }: {
   font: Font;
   data: RingData;
   scrollDataRef?: React.MutableRefObject<ScrollData>;
   reducedMotion: boolean;
+  onReady: (radius: number) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const whiteMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
@@ -162,6 +166,8 @@ function SingleRing({
       group.add(mesh);
     }
 
+    onReady(data.radius);
+
     return () => {
       createdMeshes.forEach((mesh) => {
         group.remove(mesh);
@@ -172,7 +178,7 @@ function SingleRing({
       whiteMatRef.current = null;
       yellowMatRef.current = null;
     };
-  }, [font, data]);
+  }, [font, data, onReady]);
 
   useFrame((state) => {
     if (!groupRef.current) return;
@@ -207,28 +213,33 @@ interface AccretionRingsProps {
 
 export default function AccretionRings({ scrollDataRef }: AccretionRingsProps) {
   const [font, setFont] = useState<Font | null>(null);
+  const readyRingsRef = useRef<Set<number>>(new Set());
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     let cancelled = false;
-    const loader = new FontLoader();
-    loader.load(
-      "/fonts/helvetiker_bold.typeface.json",
-      (loadedFont) => {
+    loadHelvetikerFont()
+      .then((loadedFont) => {
         if (!cancelled) {
           setFont(loadedFont);
         }
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         if (!cancelled) {
           setFont(null);
+          markRingsReady();
         }
-      }
-    );
+      });
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  const handleRingReady = useCallback((radius: number) => {
+    readyRingsRef.current.add(radius);
+    if (readyRingsRef.current.size >= RINGS.length) {
+      markRingsReady();
+    }
   }, []);
 
   if (!font) return null;
@@ -242,6 +253,7 @@ export default function AccretionRings({ scrollDataRef }: AccretionRingsProps) {
           data={ring}
           scrollDataRef={scrollDataRef}
           reducedMotion={reducedMotion}
+          onReady={handleRingReady}
         />
       ))}
     </group>

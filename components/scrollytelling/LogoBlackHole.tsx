@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { Float, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
+import { markLogoReady } from "@/lib/sceneReadiness";
 import AccretionRings from "./AccretionRings";
 import { emitRingSync } from "./ringSync";
 
@@ -45,6 +46,7 @@ function Model() {
     });
 
     holder.add(clone);
+    markLogoReady();
 
     return () => {
       holder.remove(clone);
