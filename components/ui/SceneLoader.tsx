@@ -108,6 +108,7 @@ export default function SceneLoader() {
   const [phase, setPhase] = useState<LoaderPhase>("loading");
   const [passThrough, setPassThrough] = useState(false);
 
+  const loaderRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gridRef = useRef<{ cols: number; rows: number; width: number; height: number }>({
     cols: 0,
@@ -175,8 +176,10 @@ export default function SceneLoader() {
   const resizeAndPaint = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const width =
+      loaderRef.current?.clientWidth || document.documentElement.clientWidth || window.innerWidth;
+    const height =
+      loaderRef.current?.clientHeight || document.documentElement.clientHeight || window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -209,18 +212,15 @@ export default function SceneLoader() {
   }, [phase, resizeAndPaint]);
 
   useEffect(() => {
-    if (phase === "done") return;
-    const html = document.documentElement;
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousHtmlOverflow = html.style.overflow;
-    const previousGutter = html.style.scrollbarGutter;
-    document.body.style.overflow = "hidden";
-    html.style.overflow = "hidden";
-    html.style.scrollbarGutter = "auto";
+    if (phase !== "loading") return;
+    const preventScroll = (event: Event) => {
+      event.preventDefault();
+    };
+    window.addEventListener("wheel", preventScroll, { passive: false });
+    window.addEventListener("touchmove", preventScroll, { passive: false });
     return () => {
-      document.body.style.overflow = previousBodyOverflow;
-      html.style.overflow = previousHtmlOverflow;
-      html.style.scrollbarGutter = previousGutter;
+      window.removeEventListener("wheel", preventScroll);
+      window.removeEventListener("touchmove", preventScroll);
     };
   }, [phase]);
 
@@ -299,6 +299,7 @@ export default function SceneLoader() {
 
   return (
     <div
+      ref={loaderRef}
       role="status"
       aria-live="polite"
       aria-label="Loading Openrise 3D experience"
@@ -324,7 +325,7 @@ export default function SceneLoader() {
             <div className="font-mono text-[0.65rem] sm:text-xs leading-tight tracking-[0.14em] text-[#fcf7f8]/80 uppercase">
               <div className="text-lemon font-bold tabular-nums">2026</div>
               <div>OPENRISE</div>
-              <div>RUNTIME</div>
+              <div>TECH</div>
             </div>
           </div>
 
@@ -338,9 +339,9 @@ export default function SceneLoader() {
           </svg>
 
           <div className="text-right font-mono text-[0.62rem] sm:text-[0.7rem] leading-tight tracking-[0.14em] text-[#fcf7f8]/85 uppercase font-bold">
-            <div>BUILDING THE</div>
-            <div>ARCHITECTURE OF</div>
-            <div className="text-lemon">OPEN SOURCE</div>
+            <div>BUILT BY</div>
+            <div>DEVELOPERS</div>
+            <div className="text-lemon">FOR EVERYONE</div>
           </div>
         </div>
 
@@ -358,9 +359,9 @@ export default function SceneLoader() {
         <div className="scene-loader-mid-row">
           <div className="flex flex-col gap-1">
             <div className="text-xl sm:text-2xl md:text-3xl font-extrabold leading-[0.95] tracking-[-0.03em] text-foreground uppercase">
-              <div>THE</div>
-              <div>FUTURE IS</div>
-              <div className="text-lemon">OPEN.</div>
+              <div>BUILD</div>
+              <div>USEFUL</div>
+              <div className="text-lemon">TOOLS.</div>
             </div>
           </div>
 
@@ -373,15 +374,15 @@ export default function SceneLoader() {
             />
             <div className="font-mono text-[0.68rem] tracking-[0.18em] text-[#b8c4cc] uppercase pt-0.5">
               <div className="text-lemon font-bold">{readiness.stageLabel}</div>
-              <div className="tabular-nums mt-0.5">{pct}% SYNC</div>
+              <div className="tabular-nums mt-0.5">{pct}%</div>
             </div>
           </div>
 
           <div className="hidden sm:flex items-start gap-6 ml-auto">
             <div className="font-mono text-[0.62rem] sm:text-[0.68rem] leading-tight tracking-[0.14em] text-[#d6ded9] uppercase font-semibold">
-              <div>USEFUL TOOLS.</div>
-              <div>ZERO GATEKEEPING.</div>
-              <div>BUILT IN PUBLIC.</div>
+              <div>BUILD.</div>
+              <div>MENTOR.</div>
+              <div>SCALE.</div>
             </div>
             <OrbitalMark className="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
           </div>
@@ -446,8 +447,8 @@ export default function SceneLoader() {
                 className="w-10 h-8 hidden sm:block"
               />
               <div className="text-right font-sans font-extrabold text-xl sm:text-3xl leading-[0.9] tracking-[-0.03em] uppercase text-foreground">
-                <div>OPENRISE</div>
-                <div className="text-lemon">SYSTEM</div>
+                <div>OPEN</div>
+                <div className="text-lemon">SOURCE</div>
               </div>
             </div>
           </div>
@@ -477,8 +478,8 @@ export default function SceneLoader() {
 
           <div className="flex items-center gap-4 sm:gap-6">
             <div className="text-right font-mono text-[0.62rem] sm:text-[0.68rem] leading-tight tracking-[0.14em] text-[#fcf7f8]/85 uppercase font-bold">
-              <div>ENTER THE</div>
-              <div>SINGULARITY.</div>
+              <div>BUILT IN</div>
+              <div>THE OPEN.</div>
             </div>
             <OrbitalMark className="w-7 h-7 sm:w-9 sm:h-9 shrink-0" />
           </div>
