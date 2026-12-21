@@ -3,9 +3,15 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { useThree, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Font, FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
+import { Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
+import { loadHelvetikerFont } from "@/lib/fontCache";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
+import {
+  getSceneReadinessSnapshot,
+  markFirstFrameReady,
+  markHeadlineReady,
+} from "@/lib/sceneReadiness";
 import {
   computeDissolveOpacity,
   createDissolveMaterial,
@@ -39,27 +45,25 @@ interface Hero3DHeadlineProps {
 export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
   const groupRef = useRef<THREE.Group>(null);
   const meshesRef = useRef<AnimatedTextMesh[]>([]);
+  const frameCountRef = useRef(0);
   const [font, setFont] = useState<Font | null>(null);
   const { size } = useThree();
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     let cancelled = false;
-    const loader = new FontLoader();
-    loader.load(
-      "/fonts/helvetiker_bold.typeface.json",
-      (loadedFont) => {
+    loadHelvetikerFont()
+      .then((loadedFont) => {
         if (!cancelled) {
           setFont(loadedFont);
         }
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         if (!cancelled) {
           setFont(null);
+          markHeadlineReady();
         }
-      }
-    );
+      });
     return () => {
       cancelled = true;
     };
@@ -145,6 +149,7 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
     group.add(underlineMesh);
 
     meshesRef.current = textMeshes;
+    markHeadlineReady();
 
     return () => {
       textMeshes.forEach((mesh) => {
@@ -207,6 +212,14 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
   useFrame(() => {
     const meshes = meshesRef.current;
     if (meshes.length === 0) return;
+
+    const snap = getSceneReadinessSnapshot();
+    if (!snap.ready && snap.assetsLoaded) {
+      frameCountRef.current += 1;
+      if (frameCountRef.current >= 2) {
+        markFirstFrameReady();
+      }
+    }
 
     const rawDissolve = scrollDataRef?.current?.heroDissolve ?? 0;
     const dissolve = Number.isFinite(rawDissolve)

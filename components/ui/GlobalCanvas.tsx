@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Preload, View } from "@react-three/drei";
+import { markCanvasReady, markWebGLUnavailable } from "@/lib/sceneReadiness";
 
 interface WebGLStatusValue {
   available: boolean;
@@ -82,6 +83,12 @@ export default function GlobalCanvas({ children }: { children: ReactNode }) {
   const hasWebGL = webglSupported && !boundaryFailed;
 
   useEffect(() => {
+    if (!hasWebGL) {
+      markWebGLUnavailable();
+    }
+  }, [hasWebGL]);
+
+  useEffect(() => {
     return () => {
       cleanupRef.current?.();
       cleanupRef.current = null;
@@ -118,6 +125,7 @@ export default function GlobalCanvas({ children }: { children: ReactNode }) {
               gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
               frameloop="always"
               onCreated={({ gl }) => {
+                markCanvasReady();
                 cleanupRef.current?.();
                 const canvas = gl.domElement;
                 const onLost = (event: Event) => {

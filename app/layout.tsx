@@ -4,6 +4,7 @@ import { siteConfig } from "@/lib";
 import PostHogProvider from "@/components/providers/PostHogProvider";
 import TargetCursor from "@/components/ui/targetCursor";
 import ToastProvider from "@/components/ui/ToastProvider";
+import SceneLoader from "@/components/ui/SceneLoader";
 import Header from "@/components/layout/Header";
 import GlobalCanvas from "@/components/ui/GlobalCanvas";
 import "./globals.css";
@@ -50,6 +51,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} antialiased min-h-[100dvh] flex flex-col`}>
         <PostHogProvider>
+          <SceneLoader />
           <TargetCursor
             spinDuration={21}
             hideDefaultCursor
