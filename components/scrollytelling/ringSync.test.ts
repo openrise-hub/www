@@ -27,6 +27,38 @@ describe("ringSync", () => {
     unsubscribe();
   });
 
+  it("suppresses sub-pixel coordinate deltas below 0.5px", () => {
+    const base: RingSyncData = {
+      cx: 700,
+      cy: 400,
+      rOuter: 450,
+      rMiddle: 320,
+      rInner: 210,
+    };
+    emitRingSync(base);
+    const listener = vi.fn();
+    const unsubscribe = subscribeRingSync(listener);
+    listener.mockClear();
+
+    emitRingSync({ ...base, cx: base.cx + 0.2, cy: base.cy - 0.3 });
+    expect(listener).not.toHaveBeenCalled();
+
+    emitRingSync({ ...base, cx: base.cx + 0.6 });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("ignores non-finite coordinates without notifying subscribers", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeRingSync(listener);
+    listener.mockClear();
+
+    emitRingSync({ cx: Number.NaN, cy: 300, rOuter: 400, rMiddle: 300, rInner: 200 });
+    emitRingSync({ cx: 300, cy: Number.POSITIVE_INFINITY, rOuter: 400, rMiddle: 300, rInner: 200 });
+    expect(listener).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
   it("stops notifying listeners after unsubscribe", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeRingSync(listener);

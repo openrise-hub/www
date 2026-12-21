@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef, useMemo, useState, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import { Font, FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
-import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { ScrollData } from './LogoBlackHole';
+import { useEffect, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { Font, FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
+import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { usePrefersReducedMotion } from "@/lib/reducedMotion";
+import type { ScrollData } from "./LogoBlackHole";
 
 interface RingData {
   text: string;
@@ -19,7 +20,7 @@ interface RingData {
 
 const RINGS: RingData[] = [
   {
-    text: 'BUILD • MENTOR • SCALE • ',
+    text: "BUILD • MENTOR • SCALE • ",
     radius: 1.15,
     fontSize: 0.046,
     depth: 0.003,
@@ -27,7 +28,7 @@ const RINGS: RingData[] = [
     direction: 1,
   },
   {
-    text: 'OPEN SOURCE COLLECTIVE • USEFUL TOOLS • ',
+    text: "OPEN SOURCE COLLECTIVE • USEFUL TOOLS • ",
     radius: 1.72,
     fontSize: 0.048,
     depth: 0.003,
@@ -35,9 +36,9 @@ const RINGS: RingData[] = [
     direction: -1,
   },
   {
-    text: 'OPENRISE • FROM DEVELOPERS TO EVERYONE • ',
+    text: "OPENRISE • FROM DEVELOPERS TO EVERYONE • ",
     radius: 2.38,
-    fontSize: 0.050,
+    fontSize: 0.05,
     depth: 0.003,
     speed: 0.35,
     direction: 1,
@@ -51,7 +52,7 @@ function buildMergedRingGeometries(
   fontSize: number,
   depth: number
 ): { whiteGeo: THREE.BufferGeometry | null; yellowGeo: THREE.BufferGeometry | null } {
-  const fullText = text.trim() + ' ';
+  const fullText = `${text.trim()} `;
   const circumference = 2 * Math.PI * radius;
   const charWidth = fontSize * 0.84;
   const totalChars = Math.floor(circumference / charWidth);
@@ -63,7 +64,7 @@ function buildMergedRingGeometries(
 
   for (let i = 0; i < totalCount; i++) {
     const char = fullText[i % fullText.length];
-    if (char === ' ') continue;
+    if (char === " ") continue;
 
     const angle = (i / totalCount) * Math.PI * 2;
     const repeatIdx = Math.floor(i / fullText.length);
@@ -91,6 +92,9 @@ function buildMergedRingGeometries(
   const whiteGeo = whiteGeos.length > 0 ? mergeGeometries(whiteGeos) : null;
   const yellowGeo = yellowGeos.length > 0 ? mergeGeometries(yellowGeos) : null;
 
+  whiteGeos.forEach((geo) => geo.dispose());
+  yellowGeos.forEach((geo) => geo.dispose());
+
   return { whiteGeo, yellowGeo };
 }
 
@@ -98,27 +102,91 @@ function SingleRing({
   font,
   data,
   scrollDataRef,
+  reducedMotion,
 }: {
   font: Font;
   data: RingData;
   scrollDataRef?: React.MutableRefObject<ScrollData>;
+  reducedMotion: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const whiteMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const yellowMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const whiteMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const yellowMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
-  const { whiteGeo, yellowGeo } = useMemo(() => {
-    return buildMergedRingGeometries(font, data.text, data.radius, data.fontSize, data.depth);
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const { whiteGeo, yellowGeo } = buildMergedRingGeometries(
+      font,
+      data.text,
+      data.radius,
+      data.fontSize,
+      data.depth
+    );
+
+    const createdMeshes: THREE.Mesh[] = [];
+    const createdMats: THREE.MeshStandardMaterial[] = [];
+
+    if (whiteGeo) {
+      const whiteMat = new THREE.MeshStandardMaterial({
+        color: "#fcf7f8",
+        metalness: 0.75,
+        roughness: 0.25,
+        emissive: "#fcf7f8",
+        emissiveIntensity: 0.07,
+        transparent: true,
+        opacity: 0.3,
+      });
+      whiteMatRef.current = whiteMat;
+      createdMats.push(whiteMat);
+      const mesh = new THREE.Mesh(whiteGeo, whiteMat);
+      createdMeshes.push(mesh);
+      group.add(mesh);
+    }
+
+    if (yellowGeo) {
+      const yellowMat = new THREE.MeshStandardMaterial({
+        color: "#f9e900",
+        metalness: 0.75,
+        roughness: 0.25,
+        emissive: "#f9e900",
+        emissiveIntensity: 0.11,
+        transparent: true,
+        opacity: 0.32,
+      });
+      yellowMatRef.current = yellowMat;
+      createdMats.push(yellowMat);
+      const mesh = new THREE.Mesh(yellowGeo, yellowMat);
+      createdMeshes.push(mesh);
+      group.add(mesh);
+    }
+
+    return () => {
+      createdMeshes.forEach((mesh) => {
+        group.remove(mesh);
+      });
+      whiteGeo?.dispose();
+      yellowGeo?.dispose();
+      createdMats.forEach((mat) => mat.dispose());
+      whiteMatRef.current = null;
+      yellowMatRef.current = null;
+    };
   }, [font, data]);
 
   useFrame((state) => {
     if (!groupRef.current) return;
-    const t = state.clock.getElapsedTime();
-    groupRef.current.rotation.z = t * 0.05 * data.speed * data.direction;
+    if (reducedMotion) {
+      groupRef.current.rotation.z = 0;
+    } else {
+      const t = state.clock.getElapsedTime();
+      groupRef.current.rotation.z = t * 0.05 * data.speed * data.direction;
+    }
 
     const dissolve = scrollDataRef?.current?.heroDissolve ?? 0;
     const stage = scrollDataRef?.current?.activeStage ?? 0;
-    const factor = stage > 0 ? 1.0 : THREE.MathUtils.lerp(0.32, 1.0, Math.min(1, dissolve * 1.6));
+    const factor =
+      stage > 0 ? 1.0 : THREE.MathUtils.lerp(0.32, 1.0, Math.min(1, dissolve * 1.6));
 
     if (whiteMatRef.current) {
       whiteMatRef.current.opacity = 0.92 * factor;
@@ -130,38 +198,7 @@ function SingleRing({
     }
   });
 
-  return (
-    <group ref={groupRef}>
-      {whiteGeo && (
-        <mesh geometry={whiteGeo}>
-          <meshStandardMaterial
-            ref={whiteMatRef}
-            color="#fcf7f8"
-            metalness={0.75}
-            roughness={0.25}
-            emissive="#fcf7f8"
-            emissiveIntensity={0.07}
-            transparent
-            opacity={0.30}
-          />
-        </mesh>
-      )}
-      {yellowGeo && (
-        <mesh geometry={yellowGeo}>
-          <meshStandardMaterial
-            ref={yellowMatRef}
-            color="#f9e900"
-            metalness={0.75}
-            roughness={0.25}
-            emissive="#f9e900"
-            emissiveIntensity={0.11}
-            transparent
-            opacity={0.32}
-          />
-        </mesh>
-      )}
-    </group>
-  );
+  return <group ref={groupRef} />;
 }
 
 interface AccretionRingsProps {
@@ -170,23 +207,42 @@ interface AccretionRingsProps {
 
 export default function AccretionRings({ scrollDataRef }: AccretionRingsProps) {
   const [font, setFont] = useState<Font | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
+    let cancelled = false;
     const loader = new FontLoader();
     loader.load(
-      '/fonts/helvetiker_bold.typeface.json',
-      (f) => setFont(f),
+      "/fonts/helvetiker_bold.typeface.json",
+      (loadedFont) => {
+        if (!cancelled) {
+          setFont(loadedFont);
+        }
+      },
       undefined,
-      (err) => console.error('Failed to load font for AccretionRings:', err)
+      () => {
+        if (!cancelled) {
+          setFont(null);
+        }
+      }
     );
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (!font) return null;
 
   return (
     <group position={[0, 0, -0.05]}>
-      {RINGS.map((ring, idx) => (
-        <SingleRing key={idx} font={font} data={ring} scrollDataRef={scrollDataRef} />
+      {RINGS.map((ring) => (
+        <SingleRing
+          key={ring.radius}
+          font={font}
+          data={ring}
+          scrollDataRef={scrollDataRef}
+          reducedMotion={reducedMotion}
+        />
       ))}
     </group>
   );

@@ -55,7 +55,6 @@
 
 html {
   scrollbar-gutter: stable;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -625,13 +624,6 @@ select,
   transform: translate(-50%, -50%);
   align-items: center;
   text-align: center;
-}
-
-.sing-const {
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
 }
 
 .sing-const {
@@ -1216,5 +1208,41 @@ select,
     transform: none;
     width: 100%;
     max-width: 440px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sing-cue-line,
+  .sing-const.is-live .sing-beam,
+  .sing-flow,
+  .sing-pulse,
+  .sing-const.is-live .sing-tip,
+  .sing-const.is-live .sing-node {
+    animation: none !important;
+  }
+
+  .sing-beat,
+  .sing-beat:not(.is-active),
+  .sing-beat.is-active {
+    filter: none !important;
+    transform: none !important;
+    transition: opacity 0.2s ease, visibility 0.2s ease !important;
+  }
+
+  .sing-beat--split-left .sing-col::before,
+  .sing-beat--split-right .sing-col::before,
+  .sing-hud-bar::after {
+    transition: none !important;
+  }
+
+  body,
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [tabindex] {
+    cursor: auto;
   }
 }
