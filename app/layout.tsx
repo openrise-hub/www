@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { siteConfig } from "@/lib";
-import TargetCursor from '../components/ui/targetCursor';
-import Header from '../components/layout/Header';
-import GlobalCanvas from '../components/ui/GlobalCanvas';
+import PostHogProvider from "@/components/providers/PostHogProvider";
+import TargetCursor from "@/components/ui/targetCursor";
+import ToastProvider from "@/components/ui/ToastProvider";
+import Header from "@/components/layout/Header";
+import GlobalCanvas from "@/components/ui/GlobalCanvas";
 import "./globals.css";
 
 const inter = Inter({
@@ -43,16 +45,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.variable} antialiased min-h-[100dvh] flex flex-col`}>
-        <TargetCursor 
-          spinDuration={21}
-          hideDefaultCursor
-          parallaxOn={false}
-          hoverDuration={0.3}
-        />
-        <Header />
-        <GlobalCanvas>
-          {children}
-        </GlobalCanvas>
+        <PostHogProvider>
+          <TargetCursor
+            spinDuration={21}
+            hideDefaultCursor
+            parallaxOn={false}
+            hoverDuration={0.3}
+          />
+          <Header />
+          <GlobalCanvas>{children}</GlobalCanvas>
+          <ToastProvider />
+        </PostHogProvider>
       </body>
     </html>
   );

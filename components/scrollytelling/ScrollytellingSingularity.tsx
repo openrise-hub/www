@@ -14,6 +14,7 @@ import ProjectConstellation from './ProjectConstellation';
 import EcosystemHub from './EcosystemHub';
 import { GithubIcon, LinkedinIcon, ArrowRightIcon } from '@/components/ui';
 import { siteConfig } from '@/lib';
+import type { OpenriseProject } from '@/lib/projects';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -28,7 +29,15 @@ const STAGES = [
   { id: 'explore', label: '06 EXPLORE', hudLabel: 'ECOSYSTEM HUB' },
 ];
 
-export default function ScrollytellingSingularity() {
+interface ScrollytellingSingularityProps {
+  featuredProjects: OpenriseProject[];
+  allProjects: OpenriseProject[];
+}
+
+export default function ScrollytellingSingularity({
+  featuredProjects,
+  allProjects,
+}: ScrollytellingSingularityProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeStageRef = useRef(0);
   const [activeStage, setActiveStage] = useState(0);
@@ -347,7 +356,11 @@ export default function ScrollytellingSingularity() {
               <span className="sing-kicker">Organization Repositories</span>
               <h2 className="sing-h text-2xl md:text-3xl">Featured Projects</h2>
             </div>
-            <ProjectConstellation isActive={activeStage === 3} />
+            <ProjectConstellation
+              featuredProjects={featuredProjects}
+              allProjects={allProjects}
+              isActive={activeStage === 3}
+            />
           </div>
 
           <div

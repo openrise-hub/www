@@ -1,3 +1,4 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 
 :root {
@@ -28,8 +29,8 @@
   --fs-label: clamp(0.62rem, 1vw, 0.74rem);
   --fs-micro: 0.6rem;
 
-  --glass-fill: rgba(36, 36, 35, 0.68);
-  --glass-fill-hover: rgba(45, 45, 43, 0.88);
+  --glass-fill: rgba(30, 30, 29, 0.88);
+  --glass-fill-hover: rgba(42, 42, 40, 0.94);
   --glass-blur: blur(16px) saturate(140%);
   --glass-radius: 0px;
   --glass-hair: rgba(249, 233, 0, 0.18);
@@ -55,6 +56,7 @@
 
 html {
   scrollbar-gutter: stable;
+  color-scheme: dark;
 }
 
 body {
@@ -63,19 +65,32 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  cursor: none;
   scrollbar-gutter: stable;
   overflow-x: hidden;
 }
 
-a,
-button,
-input,
-textarea,
-select,
-[role="button"],
-[tabindex] {
+:focus-visible {
+  outline: 2px solid var(--lemon);
+  outline-offset: 2px;
+}
+
+body.custom-cursor-active,
+body.custom-cursor-active a,
+body.custom-cursor-active button,
+body.custom-cursor-active [role="button"],
+body.custom-cursor-active [tabindex] {
   cursor: none;
+}
+
+body.custom-cursor-active input,
+body.custom-cursor-active textarea,
+body.custom-cursor-active select,
+body.custom-cursor-active [contenteditable="true"] {
+  cursor: text;
+}
+
+body.custom-cursor-active select {
+  cursor: pointer;
 }
 
 .font-heading {
@@ -243,9 +258,10 @@ select,
   gap: 10px;
   background: none;
   border: none;
-  padding: 4px 6px;
+  padding: 6px 8px;
+  min-height: 32px;
   text-decoration: none;
-  transition: all 0.25s ease;
+  transition: opacity 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
   flex-direction: row-reverse;
 }
 
@@ -253,8 +269,8 @@ select,
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(252, 247, 248, 0.25);
-  transition: all 0.3s var(--ease-out-expo);
+  background: rgba(252, 247, 248, 0.35);
+  transition: background-color 0.25s var(--ease-out-expo), box-shadow 0.25s var(--ease-out-expo), transform 0.25s var(--ease-out-expo);
 }
 
 .h2-side-label {
@@ -265,11 +281,12 @@ select,
   color: var(--sing-faint);
   opacity: 0;
   transform: translateX(8px);
-  transition: all 0.3s ease;
+  transition: opacity 0.25s var(--ease-out-expo), transform 0.25s var(--ease-out-expo), color 0.2s ease;
   white-space: nowrap;
 }
 
 .h2-side-item:hover .h2-side-label,
+.h2-side-item:focus-visible .h2-side-label,
 .h2-side-item.is-active .h2-side-label {
   opacity: 1;
   transform: translateX(0);
@@ -468,7 +485,11 @@ select,
   border-radius: 0px;
   position: relative;
   white-space: nowrap;
-  transition: all 0.2s ease-out;
+  transition: background-color 0.18s ease-out, border-color 0.18s ease-out, color 0.18s ease-out, transform 0.14s var(--ease-out-expo);
+}
+
+.sing-cta:active {
+  transform: scale(0.97);
 }
 
 .sing-cta--primary {
@@ -479,11 +500,20 @@ select,
   box-shadow: none;
 }
 
-.sing-cta--primary:hover {
-  background: #ecd900;
-  border-color: #ecd900;
-  transform: translateY(-1px);
-  box-shadow: none;
+@media (hover: hover) and (pointer: fine) {
+  .sing-cta--primary:hover {
+    background: #ecd900;
+    border-color: #ecd900;
+    transform: translateY(-1px);
+    box-shadow: none;
+  }
+
+  .sing-cta--ghost:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--lemon);
+    color: var(--lemon);
+    transform: translateY(-1px);
+  }
 }
 
 .sing-cta--ghost {
@@ -492,13 +522,6 @@ select,
   background: transparent;
   border: 1.5px solid rgba(252, 247, 248, 0.55);
   box-shadow: none;
-}
-
-.sing-cta--ghost:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--lemon);
-  color: var(--lemon);
-  transform: translateY(-1px);
 }
 
 .sing-pillars-container {
@@ -788,14 +811,24 @@ select,
   border: 1px solid var(--glass-hair);
   box-shadow: var(--glass-shadow);
   pointer-events: auto;
-  transition: all 0.3s var(--ease-out-expo);
+  transition: transform 0.22s var(--ease-out-expo), border-color 0.2s ease, box-shadow 0.22s var(--ease-out-expo), background-color 0.2s ease;
 }
 
-.sing-card:hover {
-  transform: translateY(calc(-50% - 4px));
-  border-color: var(--lemon);
-  box-shadow: var(--glass-shadow-hover);
-  background: var(--glass-fill-hover);
+@media (hover: hover) and (pointer: fine) {
+  .sing-card:hover {
+    transform: translateY(calc(-50% - 3px));
+    border-color: var(--lemon);
+    box-shadow: var(--glass-shadow-hover);
+    background: var(--glass-fill-hover);
+  }
+}
+
+.sing-const-footer {
+  position: absolute;
+  bottom: clamp(1.25rem, 4.5vh, 2.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
 }
 
 .sing-card-head {
@@ -1091,14 +1124,16 @@ select,
   border: 1px solid var(--glass-hair);
   box-shadow: var(--glass-shadow);
   text-decoration: none;
-  transition: all 0.3s var(--ease-out-expo);
+  transition: transform 0.22s var(--ease-out-expo), border-color 0.2s ease, box-shadow 0.22s var(--ease-out-expo), background-color 0.2s ease;
 }
 
-.sing-hubbox:hover {
-  transform: translateY(-4px);
-  border-color: var(--lemon);
-  box-shadow: var(--glass-shadow-hover);
-  background: var(--glass-fill-hover);
+@media (hover: hover) and (pointer: fine) {
+  .sing-hubbox:hover {
+    transform: translateY(-3px);
+    border-color: var(--lemon);
+    box-shadow: var(--glass-shadow-hover);
+    background: var(--glass-fill-hover);
+  }
 }
 
 .sing-hubbox-head {
@@ -1138,15 +1173,22 @@ select,
     display: none;
   }
   .sing-beat {
+    flex-direction: column;
+    justify-content: flex-start;
     overflow-y: auto !important;
-    padding: 5rem 1.25rem 2.5rem 1.25rem !important;
+    padding: 5.5rem 1.25rem 3rem 1.25rem !important;
     align-items: center;
+  }
+  .sing-beat--hero {
+    justify-content: center;
   }
   .sing-section-header {
     position: static;
     transform: none;
     margin-bottom: 1.5rem;
-    padding-top: 0;
+    padding: 0 0.5rem;
+    width: 100%;
+    max-width: 440px;
   }
   .sing-wordbox {
     position: static;
@@ -1209,6 +1251,76 @@ select,
     width: 100%;
     max-width: 440px;
   }
+  .sing-const-footer {
+    position: static;
+    transform: none;
+    margin-top: 0.75rem;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 440px;
+  }
+}
+
+.openrise-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 12, 11, 0.78);
+  backdrop-filter: blur(4px);
+  transition: opacity 0.2s ease;
+}
+
+.openrise-backdrop[data-starting-style],
+.openrise-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.openrise-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(960px, calc(100vw - 2rem));
+  max-height: min(82dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  background: #1d1d1c;
+  border: 1px solid rgba(249, 233, 0, 0.35);
+  box-shadow: 0 28px 80px -20px rgba(0, 0, 0, 0.95);
+  color: var(--foreground);
+  overscroll-behavior: contain;
+  transition: opacity 0.2s var(--ease-out-expo), transform 0.22s var(--ease-out-expo);
+}
+
+.openrise-dialog[data-starting-style],
+.openrise-dialog[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, -48%) scale(0.97);
+}
+
+.openrise-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(320px, 88vw);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  background: #1a1a19;
+  border-left: 1px solid rgba(249, 233, 0, 0.28);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.85);
+  color: var(--foreground);
+  overscroll-behavior: contain;
+}
+
+.openrise-toast {
+  transition: opacity 0.22s var(--ease-out-expo), transform 0.24s var(--ease-out-expo);
+}
+
+.openrise-toast[data-starting-style],
+.openrise-toast[data-ending-style] {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1231,18 +1343,18 @@ select,
 
   .sing-beat--split-left .sing-col::before,
   .sing-beat--split-right .sing-col::before,
-  .sing-hud-bar::after {
+  .sing-hud-bar::after,
+  .openrise-dialog,
+  .openrise-toast,
+  .openrise-backdrop {
     transition: none !important;
   }
 
-  body,
-  a,
-  button,
-  input,
-  textarea,
-  select,
-  [role="button"],
-  [tabindex] {
+  body.custom-cursor-active,
+  body.custom-cursor-active a,
+  body.custom-cursor-active button,
+  body.custom-cursor-active [role="button"],
+  body.custom-cursor-active [tabindex] {
     cursor: auto;
   }
 }

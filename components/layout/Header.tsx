@@ -1,8 +1,16 @@
 'use client';
 
 import Image from "next/image";
-import { useState, useEffect } from "react";
-import { AnimatedMenuToggle } from "../ui";
+import { useEffect, useState } from "react";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@ui-sdk/react/drawer";
+import { MenuIcon, XIcon } from "../ui/icons";
 
 const navLinks = [
   { label: "About", href: "#about" },
@@ -16,20 +24,6 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const toggleMenu = () => {
-    setIsMenuOpen((prev) => !prev);
-  };
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    if (isMenuOpen) {
-      document.body.style.overflow = "hidden";
-    }
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isMenuOpen]);
-
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
@@ -42,77 +36,94 @@ export default function Header() {
     };
   }, []);
 
+  const navigate = (href: string) => {
+    window.history.replaceState(null, "", href);
+    window.dispatchEvent(new CustomEvent("openrise-nav", { detail: { target: href } }));
+  };
+
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     if (isMenuOpen) {
       setIsMenuOpen(false);
     }
-    window.history.replaceState(null, "", href);
-    window.dispatchEvent(new CustomEvent("openrise-nav", { detail: { target: href } }));
+    navigate(href);
   };
 
   return (
-    <>
-      <header className="fixed top-0 left-0 right-0 z-50 w-full flex justify-center pt-2 pointer-events-none">
-        <div className={`
-          w-full max-w-6xl flex items-center justify-between px-6 py-4 pointer-events-auto
-          transition-all duration-500 ease-in-out
-          ${isMenuOpen
-            ? "bg-transparent shadow-none"
-            : isScrolled
-              ? "bg-background/80 backdrop-blur-md shadow-sm"
-              : "bg-background/0 backdrop-blur-none shadow-none"
-          }
-        `}>
+    <header className="fixed top-0 left-0 right-0 z-50 w-full flex justify-center pt-2 pointer-events-none">
+      <div
+        className={`w-full max-w-6xl flex items-center justify-between px-6 py-4 pointer-events-auto transition-[background-color,box-shadow,backdrop-filter] duration-300 ${
+          isScrolled
+            ? "bg-background/85 backdrop-blur-md shadow-sm"
+            : "bg-background/0 backdrop-blur-none shadow-none"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => navigate("#start")}
+          aria-label="Openrise home, scroll to top"
+          className="inline-flex items-center min-h-11 pr-2 cursor-target"
+        >
           <Image
             src="/OpenriseWhiteTextNoBG.svg"
             alt="Openrise"
             width={160}
             height={32}
             priority
-            className="h-6 w-auto select-none pointer-events-none"
+            className="h-6 w-auto select-none"
           />
-          
-          <nav className="hidden md:flex items-center gap-2">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={(e) => handleNavClick(e, link.href)}
-                className="text-lg text-slate hover:text-foreground hover:bg-white/10 px-3 py-1.5 transition-all duration-200 cursor-target"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
+        </button>
 
-          <div className="md:hidden">
-            <AnimatedMenuToggle 
-              isOpen={isMenuOpen} 
-              onClick={toggleMenu}
-              className="cursor-target"
-            />
-          </div>
-        </div>
-      </header>
-
-      <div className={`
-        fixed inset-0 z-50 bg-background flex flex-col items-center justify-center transition-all duration-300
-        ${isMenuOpen ? "opacity-100 pointer-events-auto visible" : "opacity-0 pointer-events-none translate-y-4 invisible hidden"}
-      `}>
-        <nav className="flex flex-col items-center gap-8">
+        <nav className="hidden md:flex items-center gap-2" aria-label="Primary">
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onClick={(e) => handleNavClick(e, link.href)}
-              className="text-4xl font-bold text-slate hover:text-lemon transition-colors cursor-target"
+              className="text-base text-[#b8c4cc] hover:text-foreground hover:bg-white/10 px-3 py-2 transition-[color,background-color] duration-150 cursor-target"
             >
               {link.label}
             </a>
           ))}
         </nav>
+
+        <div className="md:hidden">
+          <Drawer side="right" open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+            <DrawerTrigger
+              aria-label="Open navigation menu"
+              className="w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon transition-[color,border-color] duration-150 cursor-target"
+            >
+              <MenuIcon className="w-5 h-5" aria-hidden="true" />
+            </DrawerTrigger>
+            <DrawerBackdrop className="openrise-backdrop" />
+            <DrawerContent className="openrise-drawer" initialFocus="content">
+              <div className="flex items-center justify-between pb-6 border-b border-white/10">
+                <DrawerTitle className="font-mono text-xs uppercase tracking-[0.24em] text-lemon">
+                  Navigation
+                </DrawerTitle>
+                <DrawerClose
+                  aria-label="Close navigation menu"
+                  className="w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon transition-[color,border-color] duration-150"
+                >
+                  <XIcon className="w-5 h-5" aria-hidden="true" />
+                </DrawerClose>
+              </div>
+              <nav className="flex flex-col gap-2 py-8" aria-label="Mobile navigation">
+                {navLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    onClick={(e) => handleNavClick(e, link.href)}
+                    className="min-h-12 flex items-center px-2 text-2xl font-bold text-foreground hover:text-lemon border-b border-white/5 transition-colors duration-150"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </nav>
+            </DrawerContent>
+          </Drawer>
+        </div>
       </div>
-    </>
+    </header>
   );
 }
