@@ -33,7 +33,7 @@ export default function Contact() {
                   <ArrowRightIcon className="w-4 h-4 ml-1" />
                 </a>
                 <a
-                  href="mailto:team@openrise.tech"
+                  href={siteConfig.links.mailto}
                   className="sing-cta sing-cta--ghost cursor-target"
                 >
                   <MailIcon className="w-4 h-4" />
@@ -50,7 +50,7 @@ export default function Contact() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <a
-            href="mailto:team@openrise.tech"
+            href={siteConfig.links.mailto}
             className="flex items-center gap-4 p-5 rounded-none bg-[rgba(36,36,35,0.6)] backdrop-blur-md border border-[rgba(249,233,0,0.15)] hover:border-lemon transition-all duration-300 cursor-target group"
           >
             <div className="w-10 h-10 rounded-none bg-lemon/10 border border-lemon/30 flex items-center justify-center text-lemon group-hover:scale-105 transition-transform">
@@ -58,7 +58,7 @@ export default function Contact() {
             </div>
             <div>
               <span className="text-xs font-mono text-slate uppercase tracking-wider block">Email</span>
-              <span className="text-sm font-semibold text-foreground group-hover:text-lemon transition-colors">team@openrise.tech</span>
+              <span className="text-sm font-semibold text-foreground group-hover:text-lemon transition-colors">{siteConfig.email}</span>
             </div>
           </a>
 

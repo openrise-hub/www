@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ArrowRightIcon } from "@/components/ui";
 
+import { siteConfig } from "@/lib";
+
 export default function Blog() {
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -10,7 +12,7 @@ export default function Blog() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
-    window.open(`https://openrise.hashnode.dev/newsletter?email=${encodeURIComponent(email)}`, '_blank');
+    window.open(`${siteConfig.links.newsletter}?email=${encodeURIComponent(email)}`, '_blank');
     setIsSubscribed(true);
   };
 
@@ -34,7 +36,7 @@ export default function Blog() {
             </p>
 
             <a
-              href="https://openrise.hashnode.dev/"
+              href={siteConfig.links.blog}
               target="_blank"
               rel="noopener noreferrer"
               className="sing-cta sing-cta--primary cursor-target inline-flex items-center"
@@ -75,7 +77,7 @@ export default function Blog() {
 
               <div className="flex items-center justify-end">
                 <a
-                  href="https://openrise.hashnode.dev/rss.xml"
+                  href={siteConfig.links.rss}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono text-xs text-lemon hover:underline flex items-center gap-1.5"

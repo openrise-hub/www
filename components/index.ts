@@ -1,3 +1,3 @@
-export { Navbar, Footer } from "./layout";
-export { Button, ButtonLink, GithubIcon, ArrowRightIcon } from "./ui";
-export { Hero, Objective, Repositories, Community, Blog, Contact } from "./sections";
+export { Header, Footer } from "./layout";
+export { GithubIcon, ArrowRightIcon, LinkedinIcon, MailIcon, MenuIcon, XIcon, AnimatedMenuToggle } from "./ui";
+export { Blog, Contact } from "./sections";
