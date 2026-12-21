@@ -15,6 +15,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: {
     default: `${siteConfig.name} | Helpful Solutions for the Open Source Community`,
     template: `%s | ${siteConfig.name}`,
@@ -22,10 +23,13 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   keywords: ["open source", "developer tools", "community", "github", "collaboration"],
   authors: [{ name: siteConfig.name }],
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteConfig.url,
+    url: "/",
     title: siteConfig.name,
     description: siteConfig.description,
     siteName: siteConfig.name,

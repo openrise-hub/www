@@ -1,39 +1,38 @@
+# Openrise Website
 
-https://github.com/user-attachments/assets/04a59354-78a5-4060-909e-0c75b265982a
+Official flagship site and ecosystem showcase for [Openrise](https://openrise.tech).
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Architecture
 
-## Getting Started
+- **Framework:** Next.js 16 (App Router, Turbopack) and React 19 with TypeScript 6.
+- **3D & Motion:** One shared React Three Fiber `<Canvas>` (`components/ui/GlobalCanvas.tsx`) using drei `<View>` portals for both the hero singularity scene and the contact emblem (`dpr={[1, 2]}`, error boundary, `webglcontextlost` recovery, static fallback). The hero headline dissolve runs on a native `MeshPhongMaterial` `onBeforeCompile` shader with non-indexed geometry and finite guards.
+- **Scrolling & Reduced Motion:** GSAP ScrollTrigger and Lenis coordinate the scrollytelling stages, while `prefers-reduced-motion: reduce` disables smooth-scroll hijacking, 3D drift/rotation, CSS keyframes, and the custom cursor.
+- **Accessible UI Primitives:** Built with `@ui-sdk/react` and `@ui-sdk/core` for the mobile navigation drawer, ecosystem catalog dialog with category tabs, and toast notifications.
+- **Security Headers:** Configured in `next.config.ts` (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`), with external links sanitized to `https:` and opened with `noopener,noreferrer`.
 
-First, run the development server:
+## Ecosystem Data Sync
+
+`app/page.tsx` fetches active repositories from the `openrise-hub` GitHub organization on the server (`revalidate: 3600`, `AbortSignal.timeout(5000)`). Archived repositories and forks are filtered out, metadata is merged with the curated catalog in `lib/projects.ts` (including live URLs for deployed apps), and curated entries act as the fallback if the GitHub API is unreachable or rate-limited.
+
+## Local Commands
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npm run typecheck
+npm run test
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment Variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+All environment variables are optional and fail open when unset:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `GITHUB_TOKEN`: Optional GitHub token used server-side to raise the REST API rate limit during ISR refreshes.
+- `NEXT_PUBLIC_POSTHOG_KEY`: Optional PostHog project key. When unset, analytics calls are strict no-ops.
+- `NEXT_PUBLIC_POSTHOG_HOST`: Optional PostHog host (defaults to US cloud; EU hosts containing `eu.` route through EU endpoints via `/ingest` rewrites in `next.config.ts`). Session recording enforces `maskAllInputs: true`.
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deploy directly to Vercel from `main`. Every push and pull request runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` via `.github/workflows/ci.yml`.
