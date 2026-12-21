@@ -305,7 +305,7 @@ export default function ScrollytellingSingularity() {
               </p>
               <div className="sing-cta-row">
                 <a
-                  href={`${siteConfig.links.github}/discussions`}
+                  href={siteConfig.links.discussions}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="sing-cta sing-cta--primary cursor-target"
@@ -345,7 +345,7 @@ export default function ScrollytellingSingularity() {
 
               <div className="sing-cta-row">
                 <a
-                  href={`${siteConfig.links.github}/discussions`}
+                  href={siteConfig.links.discussions}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="sing-cta sing-cta--primary cursor-target"

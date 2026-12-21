@@ -1,7 +1,6 @@
 'use client';
 
 import Image from "next/image";
-import Link from "next/link";
 import { useState, useEffect } from "react";
 import { AnimatedMenuToggle } from "../ui";
 
@@ -18,10 +17,18 @@ export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const toggleMenu = () => {
-    const nextState = !isMenuOpen;
-    setIsMenuOpen(nextState);
-    document.body.style.overflow = nextState ? 'hidden' : 'unset';
+    setIsMenuOpen((prev) => !prev);
   };
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    if (isMenuOpen) {
+      document.body.style.overflow = "hidden";
+    }
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMenuOpen]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -32,7 +39,6 @@ export default function Header() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      document.body.style.overflow = 'unset';
     };
   }, []);
 
@@ -40,13 +46,9 @@ export default function Header() {
     e.preventDefault();
     if (isMenuOpen) {
       setIsMenuOpen(false);
-      document.body.style.overflow = 'unset';
     }
-    if (window.location.hash === href) {
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    } else {
-      window.location.hash = href;
-    }
+    window.history.replaceState(null, "", href);
+    window.dispatchEvent(new CustomEvent("openrise-nav", { detail: { target: href } }));
   };
 
   return (
