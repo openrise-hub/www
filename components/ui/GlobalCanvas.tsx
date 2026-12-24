@@ -11,9 +11,15 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { Preload, View } from "@react-three/drei";
-import { markCanvasReady, markWebGLUnavailable } from "@/lib/sceneReadiness";
+import { usePrefersReducedMotion } from "@/lib/reducedMotion";
+import {
+  markCanvasReady,
+  markWebGLUnavailable,
+  useSceneReadiness,
+} from "@/lib/sceneReadiness";
+import { useCanvasFrameloop, type CanvasFrameloop } from "@/lib/webglViewport";
 
 interface WebGLStatusValue {
   available: boolean;
@@ -69,6 +75,27 @@ class WebGLErrorBoundary extends Component<
   }
 }
 
+function FrameloopInvalidator({ frameloop }: { frameloop: CanvasFrameloop }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    invalidate();
+    if (frameloop !== "demand") return;
+
+    const handleInvalidate = () => {
+      invalidate();
+    };
+    window.addEventListener("scroll", handleInvalidate, { passive: true });
+    window.addEventListener("resize", handleInvalidate, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleInvalidate);
+      window.removeEventListener("resize", handleInvalidate);
+    };
+  }, [frameloop, invalidate]);
+
+  return null;
+}
+
 export default function GlobalCanvas({ children }: { children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -79,6 +106,9 @@ export default function GlobalCanvas({ children }: { children: ReactNode }) {
   );
   const [boundaryFailed, setBoundaryFailed] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const readiness = useSceneReadiness();
+  const frameloop = useCanvasFrameloop(reducedMotion, readiness.ready);
 
   const hasWebGL = webglSupported && !boundaryFailed;
 
@@ -122,8 +152,13 @@ export default function GlobalCanvas({ children }: { children: ReactNode }) {
                 pointerEvents: "none",
                 zIndex: 0,
               }}
-              gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-              frameloop="always"
+              gl={{
+                antialias: true,
+                alpha: true,
+                stencil: false,
+                powerPreference: "high-performance",
+              }}
+              frameloop={frameloop}
               onCreated={({ gl }) => {
                 markCanvasReady();
                 cleanupRef.current?.();
@@ -143,6 +178,7 @@ export default function GlobalCanvas({ children }: { children: ReactNode }) {
                 };
               }}
             >
+              <FrameloopInvalidator frameloop={frameloop} />
               <View.Port />
               <Preload all />
             </Canvas>

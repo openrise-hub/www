@@ -1,10 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Float, PerspectiveCamera, useGLTF, View } from "@react-three/drei";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
+import { setViewVisible } from "@/lib/webglViewport";
 import { useWebGLStatus } from "./GlobalCanvas";
 
 function StaticLogoFallback() {
@@ -95,10 +96,36 @@ export default function Contact3DLogo() {
   const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const { available } = useWebGLStatus();
   const reducedMotion = usePrefersReducedMotion();
+  const [isInView, setIsInView] = useState(false);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || !available || reducedMotion) return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setViewVisible("contact", false);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const visible = entry.isIntersecting;
+        setIsInView(visible);
+        setViewVisible("contact", visible);
+      },
+      { rootMargin: "250px" }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      setViewVisible("contact", false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !isInView || !available || reducedMotion) return;
 
     const updateRect = () => {
       const r = el.getBoundingClientRect();
@@ -127,7 +154,7 @@ export default function Contact3DLogo() {
       window.removeEventListener("resize", updateRect);
       window.removeEventListener("scroll", updateRect);
     };
-  }, [available, reducedMotion]);
+  }, [isInView, available, reducedMotion]);
 
   return (
     <div
@@ -135,7 +162,7 @@ export default function Contact3DLogo() {
       className="relative w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 flex flex-col items-center justify-center select-none"
     >
       {available ? (
-        <View className="w-full h-full pointer-events-none">
+        <View visible={isInView} className="w-full h-full pointer-events-none">
           <PerspectiveCamera makeDefault position={[0, 0, 4.3]} fov={32} />
           <ambientLight intensity={1.3} />
           <directionalLight position={[5, 7, 5]} intensity={2.2} />

@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { View, PerspectiveCamera } from '@react-three/drei';
 import { usePrefersReducedMotion } from '@/lib/reducedMotion';
+import { setViewVisible } from '@/lib/webglViewport';
 import { useWebGLStatus } from '@/components/ui/GlobalCanvas';
 import LogoBlackHole, { ScrollData } from './LogoBlackHole';
 import Hero3DHeadline from './Hero3DHeadline';
@@ -41,6 +42,7 @@ export default function ScrollytellingSingularity({
   const containerRef = useRef<HTMLDivElement>(null);
   const activeStageRef = useRef(0);
   const [activeStage, setActiveStage] = useState(0);
+  const [isSingularityVisible, setIsSingularityVisible] = useState(true);
   const lenisRef = useRef<Lenis | null>(null);
   const reducedMotion = usePrefersReducedMotion();
   const { available: webglAvailable } = useWebGLStatus();
@@ -93,6 +95,33 @@ export default function ScrollytellingSingularity({
       }
     }
   }, [scrollToStage]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setViewVisible('singularity', true);
+      return () => {
+        setViewVisible('singularity', false);
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const visible = entry.isIntersecting;
+        setIsSingularityVisible(visible);
+        setViewVisible('singularity', visible);
+      },
+      { rootMargin: '250px' }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      setViewVisible('singularity', false);
+    };
+  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -204,7 +233,7 @@ export default function ScrollytellingSingularity({
       <div className="sing-sticky-frame">
         <div className="absolute inset-0 z-0 pointer-events-none">
           {webglAvailable && (
-            <View className="w-full h-full">
+            <View visible={isSingularityVisible} className="w-full h-full">
               <PerspectiveCamera makeDefault position={[0, 0, 5]} fov={35} />
               <LogoBlackHole scrollDataRef={scrollDataRef} />
               <Hero3DHeadline scrollDataRef={scrollDataRef} />
