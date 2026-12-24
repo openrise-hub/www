@@ -49,6 +49,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link
+          rel="preload"
+          href="/WhiteLogo3DThick.glb"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/helvetiker_bold.typeface.json"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className={`${inter.variable} antialiased min-h-[100dvh] flex flex-col`}>
         <PostHogProvider>
           <SceneLoader />
