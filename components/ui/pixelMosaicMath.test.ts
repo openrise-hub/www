@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   BAYER_4X4,
+  DISSOLVE_RIM_WIDTH,
+  DISSOLVE_SWEEP_SCALE,
+  buildSortedCellThresholds,
   computeCellDissolveState,
+  findThresholdIndex,
   generateRosetteCircles,
   hashCellTone,
 } from "./pixelMosaicMath";
@@ -74,5 +78,53 @@ describe("pixelMosaicMath", () => {
     expect(a).toBe(b);
     expect(a).toBeGreaterThanOrEqual(0);
     expect(a).toBeLessThan(1);
+  });
+
+  it("builds sorted thresholds whose binary-search ranges match computeCellDissolveState", () => {
+    const cols = 32;
+    const rows = 20;
+    const total = cols * rows;
+    const sorted = buildSortedCellThresholds(cols, rows);
+
+    expect(sorted.thresholds.length).toBe(total);
+    expect(sorted.cellIndices.length).toBe(total);
+
+    let nonDecreasing = true;
+    for (let i = 1; i < total; i++) {
+      if (sorted.thresholds[i] < sorted.thresholds[i - 1]) {
+        nonDecreasing = false;
+        break;
+      }
+    }
+    expect(nonDecreasing).toBe(true);
+
+    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+      const clearEnd =
+        progress <= 0
+          ? 0
+          : progress >= 1
+            ? total
+            : findThresholdIndex(sorted.thresholds, progress * DISSOLVE_SWEEP_SCALE - DISSOLVE_RIM_WIDTH);
+      const rimEnd =
+        progress <= 0
+          ? 0
+          : progress >= 1
+            ? total
+            : findThresholdIndex(sorted.thresholds, progress * DISSOLVE_SWEEP_SCALE);
+
+      let matchesAll = true;
+      for (let i = 0; i < total; i++) {
+        const cellIndex = sorted.cellIndices[i];
+        const col = cellIndex % cols;
+        const row = Math.floor(cellIndex / cols);
+        const derived = i < clearEnd ? "clear" : i < rimEnd ? "rim" : "solid";
+        const expected = computeCellDissolveState(col, row, cols, rows, progress);
+        if (derived !== expected) {
+          matchesAll = false;
+          break;
+        }
+      }
+      expect(matchesAll, `progress=${progress}`).toBe(true);
+    }
   });
 });
