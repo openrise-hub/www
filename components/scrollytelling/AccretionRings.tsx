@@ -4,111 +4,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Font } from "three/examples/jsm/loaders/FontLoader.js";
-import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { loadHelvetikerFont } from "@/lib/fontCache";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
 import { markRingsReady } from "@/lib/sceneReadiness";
+import {
+  RINGS,
+  buildMergedRingGeometries,
+  disposeGlyphCache,
+  type RingData,
+} from "./accretionRingGeometry";
 import type { ScrollData } from "./LogoBlackHole";
-
-interface RingData {
-  text: string;
-  radius: number;
-  fontSize: number;
-  depth: number;
-  speed: number;
-  direction: number;
-}
-
-const RINGS: RingData[] = [
-  {
-    text: "BUILD • MENTOR • SCALE • ",
-    radius: 1.15,
-    fontSize: 0.046,
-    depth: 0.003,
-    speed: 0.75,
-    direction: 1,
-  },
-  {
-    text: "OPEN SOURCE COLLECTIVE • USEFUL TOOLS • ",
-    radius: 1.72,
-    fontSize: 0.048,
-    depth: 0.003,
-    speed: 0.52,
-    direction: -1,
-  },
-  {
-    text: "OPENRISE • FROM DEVELOPERS TO EVERYONE • ",
-    radius: 2.38,
-    fontSize: 0.05,
-    depth: 0.003,
-    speed: 0.35,
-    direction: 1,
-  },
-];
-
-function buildMergedRingGeometries(
-  font: Font,
-  text: string,
-  radius: number,
-  fontSize: number,
-  depth: number
-): { whiteGeo: THREE.BufferGeometry | null; yellowGeo: THREE.BufferGeometry | null } {
-  const fullText = `${text.trim()} `;
-  const circumference = 2 * Math.PI * radius;
-  const charWidth = fontSize * 0.84;
-  const totalChars = Math.floor(circumference / charWidth);
-  const repeats = Math.max(1, Math.floor(totalChars / fullText.length));
-  const totalCount = repeats * fullText.length;
-
-  const whiteGeos: THREE.BufferGeometry[] = [];
-  const yellowGeos: THREE.BufferGeometry[] = [];
-
-  for (let i = 0; i < totalCount; i++) {
-    const char = fullText[i % fullText.length];
-    if (char === " ") continue;
-
-    const angle = (i / totalCount) * Math.PI * 2;
-    const repeatIdx = Math.floor(i / fullText.length);
-    const isYellow = repeatIdx % 2 === 1;
-
-    const charGeo = new TextGeometry(char, {
-      font,
-      size: fontSize,
-      depth,
-      curveSegments: 5,
-      bevelEnabled: false,
-    });
-
-    charGeo.center();
-    charGeo.rotateZ(angle + Math.PI / 2);
-    charGeo.translate(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
-
-    if (isYellow) {
-      yellowGeos.push(charGeo);
-    } else {
-      whiteGeos.push(charGeo);
-    }
-  }
-
-  const whiteGeo = whiteGeos.length > 0 ? mergeGeometries(whiteGeos) : null;
-  const yellowGeo = yellowGeos.length > 0 ? mergeGeometries(yellowGeos) : null;
-
-  whiteGeos.forEach((geo) => geo.dispose());
-  yellowGeos.forEach((geo) => geo.dispose());
-
-  return { whiteGeo, yellowGeo };
-}
 
 function SingleRing({
   font,
   data,
+  glyphCacheRef,
   scrollDataRef,
   reducedMotion,
   onReady,
 }: {
   font: Font;
   data: RingData;
+  glyphCacheRef: React.MutableRefObject<Map<string, THREE.BufferGeometry>>;
   scrollDataRef?: React.MutableRefObject<ScrollData>;
   reducedMotion: boolean;
   onReady: (radius: number) => void;
@@ -116,18 +33,15 @@ function SingleRing({
   const groupRef = useRef<THREE.Group>(null);
   const whiteMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const yellowMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lastFactorRef = useRef(-1);
 
   useEffect(() => {
     const group = groupRef.current;
     if (!group) return;
 
-    const { whiteGeo, yellowGeo } = buildMergedRingGeometries(
-      font,
-      data.text,
-      data.radius,
-      data.fontSize,
-      data.depth
-    );
+    const { whiteGeo, yellowGeo } = buildMergedRingGeometries(font, data, {
+      glyphCache: glyphCacheRef.current,
+    });
 
     const createdMeshes: THREE.Mesh[] = [];
     const createdMats: THREE.MeshStandardMaterial[] = [];
@@ -166,6 +80,7 @@ function SingleRing({
       group.add(mesh);
     }
 
+    lastFactorRef.current = -1;
     onReady(data.radius);
 
     return () => {
@@ -177,8 +92,9 @@ function SingleRing({
       createdMats.forEach((mat) => mat.dispose());
       whiteMatRef.current = null;
       yellowMatRef.current = null;
+      lastFactorRef.current = -1;
     };
-  }, [font, data, onReady]);
+  }, [font, data, glyphCacheRef, onReady]);
 
   useFrame((state) => {
     if (!groupRef.current) return;
@@ -193,6 +109,9 @@ function SingleRing({
     const stage = scrollDataRef?.current?.activeStage ?? 0;
     const factor =
       stage > 0 ? 1.0 : THREE.MathUtils.lerp(0.32, 1.0, Math.min(1, dissolve * 1.6));
+
+    if (Math.abs(factor - lastFactorRef.current) <= 0.001) return;
+    lastFactorRef.current = factor;
 
     if (whiteMatRef.current) {
       whiteMatRef.current.opacity = 0.92 * factor;
@@ -214,7 +133,15 @@ interface AccretionRingsProps {
 export default function AccretionRings({ scrollDataRef }: AccretionRingsProps) {
   const [font, setFont] = useState<Font | null>(null);
   const readyRingsRef = useRef<Set<number>>(new Set());
+  const glyphCacheRef = useRef<Map<string, THREE.BufferGeometry>>(new Map());
   const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const cache = glyphCacheRef.current;
+    return () => {
+      disposeGlyphCache(cache);
+    };
+  }, [font]);
 
   useEffect(() => {
     let cancelled = false;
@@ -251,6 +178,7 @@ export default function AccretionRings({ scrollDataRef }: AccretionRingsProps) {
           key={ring.radius}
           font={font}
           data={ring}
+          glyphCacheRef={glyphCacheRef}
           scrollDataRef={scrollDataRef}
           reducedMotion={reducedMotion}
           onReady={handleRingReady}
