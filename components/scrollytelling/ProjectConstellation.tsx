@@ -104,6 +104,7 @@ export default function ProjectConstellation({
   const lastRingRef = useRef<RingSyncData | null>(null);
 
   const beamRefs = useRef<(SVGPathElement | null)[]>([]);
+  const haloRefs = useRef<(SVGPathElement | null)[]>([]);
   const edgeRefs = useRef<(SVGPathElement | null)[]>([]);
   const flowRefs = useRef<(SVGPathElement | null)[]>([]);
   const pulseRefs = useRef<(SVGPathElement | null)[]>([]);
@@ -147,6 +148,7 @@ export default function ProjectConstellation({
       const center = `M ${e.toFixed(1)} ${t.toFixed(1)} C ${c.toFixed(1)} ${t.toFixed(1)}, ${d.toFixed(1)} ${o.toFixed(1)}, ${n.toFixed(1)} ${o.toFixed(1)}`;
 
       beamRefs.current[i]?.setAttribute("d", fill);
+      haloRefs.current[i]?.setAttribute("d", center);
       edgeRefs.current[i]?.setAttribute("d", center);
       flowRefs.current[i]?.setAttribute("d", center);
       pulseRefs.current[i]?.setAttribute("d", center);
@@ -277,6 +279,12 @@ export default function ProjectConstellation({
               fill={`url(#const-tendril-grad-${i})`}
               ref={(el) => {
                 beamRefs.current[i] = el;
+              }}
+            />
+            <path
+              className="sing-halo"
+              ref={(el) => {
+                haloRefs.current[i] = el;
               }}
             />
             <path

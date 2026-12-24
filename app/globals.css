@@ -31,7 +31,7 @@
 
   --glass-fill: rgba(30, 30, 29, 0.88);
   --glass-fill-hover: rgba(42, 42, 40, 0.94);
-  --glass-blur: blur(16px) saturate(140%);
+  --glass-blur: blur(8px);
   --glass-radius: 0px;
   --glass-hair: rgba(249, 233, 0, 0.18);
   --glass-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset, 0 8px 30px -6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.3);
@@ -322,19 +322,15 @@ body.custom-cursor-active select {
   overflow: hidden;
   pointer-events: none;
   transform: translateY(28px) scale(0.98);
-  filter: blur(10px);
   transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-              filter 0.65s cubic-bezier(0.16, 1, 0.3, 1),
               visibility 0.65s;
-  will-change: opacity, transform, filter;
 }
 
 .sing-beat.is-active {
   opacity: 1;
   visibility: visible;
   transform: translateY(0) scale(1);
-  filter: blur(0px);
   pointer-events: auto;
 }
 
@@ -350,8 +346,14 @@ body.custom-cursor-active select {
   opacity: 0;
   visibility: hidden;
   transform: translateY(-24px) scale(0.98);
-  filter: blur(10px);
   pointer-events: none !important;
+}
+
+.sing-beat:not(.is-active) .sing-card,
+.sing-beat:not(.is-active) .sing-hub-card,
+.sing-beat:not(.is-active) .sing-hubbox {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .sing-beat:not(.is-active) * {
@@ -669,8 +671,15 @@ body.custom-cursor-active select {
 
 .sing-beam {
   stroke: none;
-  filter: drop-shadow(0 0 8px rgba(249, 233, 0, 0.95)) drop-shadow(0 0 20px rgba(249, 233, 0, 0.6));
   opacity: 0.92;
+}
+
+.sing-halo {
+  fill: none;
+  stroke: rgba(249, 233, 0, 0.28);
+  stroke-width: 11;
+  stroke-linecap: round;
+  opacity: 0.9;
 }
 
 .sing-const.is-live .sing-beam {
@@ -682,7 +691,6 @@ body.custom-cursor-active select {
   fill: none;
   stroke-width: 2.8;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 8px rgba(249, 233, 0, 0.95));
   opacity: 1;
 }
 
@@ -696,13 +704,12 @@ body.custom-cursor-active select {
   stroke-width: 2.6;
   stroke-dasharray: 0.08 0.16;
   stroke-dashoffset: 0.24;
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 1));
-  animation: sing-flow 2.8s linear infinite;
-  opacity: 1;
+  opacity: 0;
 }
 
 .sing-const.is-live .sing-flow {
   opacity: 1;
+  animation: sing-flow 2.8s linear infinite;
 }
 
 .sing-pulse {
@@ -711,13 +718,12 @@ body.custom-cursor-active select {
   stroke-width: 4.2;
   stroke-dasharray: 0.12 1;
   stroke-dashoffset: 1.12;
-  filter: drop-shadow(0 0 12px rgba(249, 233, 0, 1));
-  animation: sing-pulse 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  opacity: 1;
+  opacity: 0;
 }
 
 .sing-const.is-live .sing-pulse {
   opacity: 1;
+  animation: sing-pulse 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .sing-tip {
@@ -1027,14 +1033,13 @@ body.custom-cursor-active select {
   padding: 1.15rem 1.35rem;
   border-radius: 0px;
   background: rgba(36, 36, 35, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid rgba(249, 233, 0, 0.18);
   box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   text-decoration: none;
   pointer-events: auto;
   transform-style: preserve-3d;
-  will-change: transform, opacity;
   overflow: hidden;
   transition: border-color 0.28s ease, box-shadow 0.28s ease;
 }
@@ -1535,8 +1540,8 @@ body.custom-cursor-active select {
   }
   .sing-cue-line,
   .sing-const.is-live .sing-beam,
-  .sing-flow,
-  .sing-pulse,
+  .sing-const.is-live .sing-flow,
+  .sing-const.is-live .sing-pulse,
   .sing-const.is-live .sing-tip,
   .sing-const.is-live .sing-node {
     animation: none !important;
