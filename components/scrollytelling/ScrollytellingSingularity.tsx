@@ -13,7 +13,7 @@ import Hero3DHeadline from './Hero3DHeadline';
 import WordboxPillars from './WordboxPillars';
 import ProjectConstellation from './ProjectConstellation';
 import EcosystemHub from './EcosystemHub';
-import { GithubIcon, LinkedinIcon, ArrowRightIcon } from '@/components/ui';
+import { GithubIcon, LinkedinIcon } from '@/components/ui';
 import { siteConfig } from '@/lib';
 import type { OpenriseProject } from '@/lib/projects';
 
@@ -22,12 +22,12 @@ if (typeof window !== 'undefined') {
 }
 
 const STAGES = [
-  { id: 'start', label: '01 CORE', hudLabel: 'EMPOWER BUILDERS' },
-  { id: 'pillars', label: '02 PILLARS', hudLabel: 'THREE PILLARS' },
-  { id: 'core', label: '03 MISSION', hudLabel: 'UNIFIED MISSION' },
-  { id: 'constellation', label: '04 PROJECTS', hudLabel: 'PROJECTS' },
-  { id: 'community', label: '05 COMMUNITY', hudLabel: 'COMMUNITY & COLLAB' },
-  { id: 'explore', label: '06 EXPLORE', hudLabel: 'ECOSYSTEM HUB' },
+  { id: 'start', label: '01 OVERVIEW', hudLabel: 'OVERVIEW' },
+  { id: 'pillars', label: '02 PRINCIPLES', hudLabel: 'PRINCIPLES' },
+  { id: 'core', label: '03 MISSION', hudLabel: 'MISSION' },
+  { id: 'constellation', label: '04 REPOSITORIES', hudLabel: 'REPOSITORIES' },
+  { id: 'community', label: '05 COMMUNITY', hudLabel: 'COMMUNITY' },
+  { id: 'explore', label: '06 CHANNELS', hudLabel: 'CHANNELS' },
 ];
 
 interface ScrollytellingSingularityProps {
@@ -304,12 +304,12 @@ export default function ScrollytellingSingularity({
                   }
                 >
                   Build Useful Tools.{' '}
-                  <span className="g">Empower</span> Open Source.
+                  <span className="g">Ship</span> Open Source.
                 </h1>
               </div>
 
               <p className="sing-sub relative z-10 text-center mx-auto max-w-2xl text-[#fcf7f8] !font-bold text-base sm:text-lg md:text-xl leading-relaxed drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)] !mt-0">
-                {siteConfig.description}
+                {allProjects.length} open-source tools, libraries, and MCP servers maintained in public by Openrise.
               </p>
               <div className="sing-cta-row relative z-10 mt-6 sm:mt-7">
                 <button
@@ -317,7 +317,7 @@ export default function ScrollytellingSingularity({
                   onClick={() => scrollToStage(3)}
                   className="sing-cta sing-cta--primary cursor-target"
                 >
-                  Explore Projects
+                  Browse repositories
                 </button>
                 <a
                   href={siteConfig.links.github}
@@ -325,7 +325,7 @@ export default function ScrollytellingSingularity({
                   rel="noopener noreferrer"
                   className="sing-cta sing-cta--ghost cursor-target"
                 >
-                  Join Community
+                  Open GitHub
                 </a>
               </div>
             </div>
@@ -337,13 +337,12 @@ export default function ScrollytellingSingularity({
             }`}
           >
             <div className="sing-section-header">
-              <span className="sing-kicker">Foundational Principles</span>
-              <h2 className="sing-h text-2xl md:text-3xl">Three Pillars of Openrise</h2>
+              <h2 className="sing-h text-2xl md:text-3xl">Three Principles of Openrise</h2>
             </div>
             <WordboxPillars isActive={activeStage === 1} />
-            <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2 text-center pointer-events-none z-20">
-              <p className="text-xs sm:text-sm font-mono tracking-wider text-slate uppercase">
-                No gatekeeping. Pure collaboration. Built in the open.
+            <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2 text-center pointer-events-none z-20 px-4 w-full max-w-xl">
+              <p className="text-xs sm:text-sm font-mono text-[#b8c4cc]">
+                Every repository, RFC, and pull request is public on GitHub.
               </p>
             </div>
           </div>
@@ -354,14 +353,11 @@ export default function ScrollytellingSingularity({
             }`}
           >
             <div className="sing-col">
-              <span className="sing-kicker">Expanding the Horizon</span>
               <h2 className="sing-h mb-6">
-                Beyond code, we build builders.
+                Code reviews that train engineers
               </h2>
               <p className="sing-sub">
-                Our mission is dual-fold: to build reliable, high-performance tools that eliminate
-                friction and empower people worldwide, while creating an apprenticeship
-                culture where junior engineers master production workflows, code reviews, and true collaboration.
+                We build TypeScript, Go, and WebGL tools while pairing newer contributors with maintainers on RFCs, pull requests, and releases.
               </p>
               <div className="sing-cta-row">
                 <a
@@ -370,7 +366,7 @@ export default function ScrollytellingSingularity({
                   rel="noopener noreferrer"
                   className="sing-cta sing-cta--primary cursor-target"
                 >
-                  Join the Mission →
+                  Open GitHub Discussions
                 </a>
               </div>
             </div>
@@ -382,8 +378,7 @@ export default function ScrollytellingSingularity({
             }`}
           >
             <div className="sing-section-header">
-              <span className="sing-kicker">Organization Repositories</span>
-              <h2 className="sing-h text-2xl md:text-3xl">Featured Projects</h2>
+              <h2 className="sing-h text-2xl md:text-3xl">Active Repositories</h2>
             </div>
             <ProjectConstellation
               featuredProjects={featuredProjects}
@@ -398,13 +393,11 @@ export default function ScrollytellingSingularity({
             }`}
           >
             <div className="sing-col ml-auto">
-              <span className="sing-kicker">Community & Collaboration</span>
               <h2 className="sing-h mb-4">
-                Built by developers,{' '}
-                <span className="g">for everyone.</span>
+                Contribute to active repositories
               </h2>
               <p className="sing-sub mb-8">
-                Join our growing collective of maintainers and contributors. Whether you want to solve a real tooling problem, submit your first pull request, or review RFCs, you are welcome here.
+                Pick an open issue, propose an RFC, or review a pull request with Openrise maintainers.
               </p>
 
               <div className="sing-cta-row">
@@ -414,9 +407,8 @@ export default function ScrollytellingSingularity({
                   rel="noopener noreferrer"
                   className="sing-cta sing-cta--primary cursor-target"
                 >
-                  <GithubIcon className="w-4 h-4" />
+                  <GithubIcon className="w-4 h-4" aria-hidden="true" />
                   <span>GitHub Discussions</span>
-                  <ArrowRightIcon className="w-4 h-4 ml-1" />
                 </a>
                 <a
                   href={siteConfig.links.linkedin}
@@ -424,8 +416,8 @@ export default function ScrollytellingSingularity({
                   rel="noopener noreferrer"
                   className="sing-cta sing-cta--ghost cursor-target"
                 >
-                  <LinkedinIcon className="w-4 h-4" />
-                  <span>LinkedIn Updates</span>
+                  <LinkedinIcon className="w-4 h-4" aria-hidden="true" />
+                  <span>LinkedIn</span>
                 </a>
               </div>
             </div>
@@ -437,8 +429,7 @@ export default function ScrollytellingSingularity({
             }`}
           >
             <div className="sing-section-header">
-              <span className="sing-kicker">The Ecosystem Hub</span>
-              <h2 className="sing-h text-2xl md:text-3xl mb-1">Connect Across All Channels</h2>
+              <h2 className="sing-h text-2xl md:text-3xl mb-1">Channels and Maintainers</h2>
             </div>
             <EcosystemHub isActive={activeStage === 5} />
           </div>

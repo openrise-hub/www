@@ -95,17 +95,17 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
     textMeshes.push(line1Mesh);
     group.add(line1Mesh);
 
-    const empowerGeo = new TextGeometry("Empower", {
+    const accentGeo = new TextGeometry("Ship", {
       font,
       size: fontSize,
       depth,
       curveSegments: 8,
       bevelEnabled: false,
     });
-    empowerGeo.computeBoundingBox();
-    const empMin = empowerGeo.boundingBox!.min;
-    const empMax = empowerGeo.boundingBox!.max;
-    const empWidth = empMax.x - empMin.x;
+    accentGeo.computeBoundingBox();
+    const accentMin = accentGeo.boundingBox!.min;
+    const accentMax = accentGeo.boundingBox!.max;
+    const accentWidth = accentMax.x - accentMin.x;
 
     const openSourceGeo = new TextGeometry("Open Source.", {
       font,
@@ -120,27 +120,27 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
     const osWidth = osMax.x - osMin.x;
 
     const spaceWidth = 0.095;
-    const totalLine2Width = empWidth + spaceWidth + osWidth;
+    const totalLine2Width = accentWidth + spaceWidth + osWidth;
     const startX = -totalLine2Width / 2;
 
-    empowerGeo.translate(-empMin.x + startX, -empMin.y, -depth / 2);
-    empowerGeo.computeBoundingBox();
-    const empBounds = empowerGeo.boundingBox!;
+    accentGeo.translate(-accentMin.x + startX, -accentMin.y, -depth / 2);
+    accentGeo.computeBoundingBox();
+    const accentBounds = accentGeo.boundingBox!;
 
-    const empowerMesh = createAnimatedTextMesh(empowerGeo, 0xf9e900, true);
-    empowerMesh.position.y = -0.13;
-    textMeshes.push(empowerMesh);
-    group.add(empowerMesh);
+    const accentMesh = createAnimatedTextMesh(accentGeo, 0xf9e900, true);
+    accentMesh.position.y = -0.13;
+    textMeshes.push(accentMesh);
+    group.add(accentMesh);
 
-    openSourceGeo.translate(-osMin.x + startX + empWidth + spaceWidth, -osMin.y, -depth / 2);
+    openSourceGeo.translate(-osMin.x + startX + accentWidth + spaceWidth, -osMin.y, -depth / 2);
     const osMesh = createAnimatedTextMesh(openSourceGeo, 0xfcf7f8, true);
     osMesh.position.y = -0.13;
     textMeshes.push(osMesh);
     group.add(osMesh);
 
-    const p0 = new THREE.Vector3(empBounds.min.x + 0.01, 0.008, 0.01);
-    const p1 = new THREE.Vector3((empBounds.min.x + empBounds.max.x) * 0.5, 0.02, 0.01);
-    const p2 = new THREE.Vector3(empBounds.max.x - 0.01, 0.008, 0.01);
+    const p0 = new THREE.Vector3(accentBounds.min.x + 0.01, 0.008, 0.01);
+    const p1 = new THREE.Vector3((accentBounds.min.x + accentBounds.max.x) * 0.5, 0.02, 0.01);
+    const p2 = new THREE.Vector3(accentBounds.max.x - 0.01, 0.008, 0.01);
     const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
     const underlineGeo = new THREE.TubeGeometry(curve, 32, 0.0042, 8, false);
     const underlineMesh = createAnimatedTextMesh(underlineGeo, 0xf9e900, false);

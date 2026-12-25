@@ -15,22 +15,22 @@ interface Pillar {
 const PILLARS: Pillar[] = [
   {
     id: 1,
-    word: "Build.",
-    desc: "Crafting useful software tools designed to solve real problems for everyone in the open-source ecosystem.",
+    word: "Build Tools",
+    desc: "Software utilities built to solve real problems for developers and users.",
     posClass: "sing-wordbox--p1",
     alignClass: "items-start text-left",
   },
   {
     id: 2,
-    word: "Mentor.",
-    desc: "Providing a supportive space for junior developers to master Git workflows, RFCs, and true collaboration.",
+    word: "Mentor Engineers",
+    desc: "Direct code reviews and RFC feedback that help newer contributors ship production code.",
     posClass: "sing-wordbox--p2",
     alignClass: "items-end text-right",
   },
   {
     id: 3,
-    word: "Scale.",
-    desc: "Shipping code that stays fast and doesn't break.",
+    word: "Maintain for Production",
+    desc: "Repositories stay typed, tested, and fast after initial release.",
     posClass: "sing-wordbox--p3",
     alignClass: "items-center text-center",
   },
@@ -161,10 +161,7 @@ export default function WordboxPillars({ isActive = false }: { isActive?: boolea
           </svg>
 
           <div className={`relative z-10 flex flex-col gap-1 w-full ${pillar.alignClass}`}>
-            <span className="sing-wordbox-t">
-              <span className="sing-wordbox-num">{pillar.id}.</span>
-              {pillar.word}
-            </span>
+            <span className="sing-wordbox-t">{pillar.word}</span>
             <p className="sing-wordbox-desc">{pillar.desc}</p>
           </div>
         </div>

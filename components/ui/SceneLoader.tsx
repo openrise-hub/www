@@ -462,9 +462,9 @@ export default function SceneLoader() {
 
           <div className="hidden sm:flex items-start gap-6 ml-auto">
             <div className="font-mono text-[0.62rem] sm:text-[0.68rem] leading-tight tracking-[0.14em] text-[#d6ded9] uppercase font-semibold">
-              <div>BUILD.</div>
-              <div>MENTOR.</div>
-              <div>SCALE.</div>
+              <div>OPEN</div>
+              <div>SOURCE</div>
+              <div>TOOLS</div>
             </div>
             <OrbitalMark className="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
           </div>
