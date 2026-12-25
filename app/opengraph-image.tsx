@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Openrise - Build Useful Tools. Empower Open Source.";
+export const alt = "Openrise - Build Useful Tools. Ship Open Source.";
 export const size = {
   width: 1200,
   height: 630,
@@ -41,13 +41,12 @@ export default function OpenGraphImage() {
           <span
             style={{
               fontSize: "20px",
-              letterSpacing: "0.28em",
+              letterSpacing: "0.12em",
               color: "#f9e900",
-              textTransform: "uppercase",
               fontWeight: 700,
             }}
           >
-            Open Source Collective
+            Openrise
           </span>
         </div>
 
@@ -71,7 +70,7 @@ export default function OpenGraphImage() {
           >
             <span>Build Useful Tools.</span>
             <span style={{ display: "flex", gap: "18px" }}>
-              <span style={{ color: "#f9e900" }}>Empower</span>
+              <span style={{ color: "#f9e900" }}>Ship</span>
               <span>Open Source.</span>
             </span>
           </div>

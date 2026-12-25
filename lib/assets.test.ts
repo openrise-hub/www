@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import { RINGS } from "@/components/scrollytelling/accretionRingGeometry";
 
-const HEADLINE_TEXT = "Build Useful Tools.Empower Open Source.";
+const HEADLINE_TEXT = "Build Useful Tools.Ship Open Source.";
 const ORIGINAL_MIN = [2.864111266250625, -42.66664888671875, 0.0002] as const;
 const ORIGINAL_MAX = [39.802101445312516, 0, 6.6603] as const;
 

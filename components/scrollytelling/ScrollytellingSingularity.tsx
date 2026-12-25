@@ -304,7 +304,7 @@ export default function ScrollytellingSingularity({
                   }
                 >
                   Build Useful Tools.{' '}
-                  <span className="g">Empower</span> Open Source.
+                  <span className="g">Ship</span> Open Source.
                 </h1>
               </div>
 
