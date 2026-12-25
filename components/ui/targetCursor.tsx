@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
+import {
+  computeCornerTargets,
+  computeRestingCornerOffsets,
+  lerpCornerOffsets,
+  type CursorPoint,
+} from "./targetCursorMath";
 
 export interface TargetCursorProps {
   targetSelector?: string;
@@ -48,7 +54,9 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
   const cornersRef = useRef<NodeListOf<HTMLDivElement> | null>(null);
   const spinTl = useRef<gsap.core.Timeline | null>(null);
   const dotRef = useRef<HTMLDivElement>(null);
-  const targetCornerPositionsRef = useRef<{ x: number; y: number }[] | null>(null);
+  const pointerRef = useRef<CursorPoint>({ x: 0, y: 0 });
+  const targetCornerPositionsRef = useRef<CursorPoint[] | null>(null);
+  const cornerOffsetsRef = useRef<CursorPoint[]>(computeRestingCornerOffsets(12));
   const tickerFnRef = useRef<(() => void) | null>(null);
   const activeStrengthRef = useRef({ current: 0 });
 
@@ -60,21 +68,43 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
 
   const constants = useMemo(() => ({ borderWidth: 3, cornerSize: 12 }), []);
 
-  const moveCursor = useCallback((x: number, y: number) => {
-    if (!cursorRef.current) return;
-    gsap.to(cursorRef.current, { x, y, duration: 0.1, ease: "power3.out" });
-  }, []);
-
   useEffect(() => {
     if (!enabled || !cursorRef.current) return;
 
     const activeStrengthObj = activeStrengthRef.current;
     const cursor = cursorRef.current;
+    const corners = Array.from(
+      cursor.querySelectorAll<HTMLDivElement>(".target-cursor-corner")
+    );
     cornersRef.current = cursor.querySelectorAll<HTMLDivElement>(".target-cursor-corner");
+
+    const restingOffsets = computeRestingCornerOffsets(constants.cornerSize);
+    cornerOffsetsRef.current = restingOffsets.map((point) => ({ x: point.x, y: point.y }));
 
     let activeTarget: Element | null = null;
     let currentLeaveHandler: (() => void) | null = null;
     let resumeTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const startX = window.innerWidth / 2;
+    const startY = window.innerHeight / 2;
+    pointerRef.current.x = startX;
+    pointerRef.current.y = startY;
+
+    gsap.set(cursor, {
+      xPercent: -50,
+      yPercent: -50,
+      x: startX,
+      y: startY,
+      opacity: 0,
+    });
+
+    const cursorQuickX = gsap.quickTo(cursor, "x", { duration: 0.1, ease: "power3.out" });
+    const cursorQuickY = gsap.quickTo(cursor, "y", { duration: 0.1, ease: "power3.out" });
+    const cornerDuration = parallaxOn ? 0.2 : 0.05;
+    const cornerQuickSetters = corners.map((corner) => ({
+      x: gsap.quickTo(corner, "x", { duration: cornerDuration, ease: "power1.out" }),
+      y: gsap.quickTo(corner, "y", { duration: cornerDuration, ease: "power1.out" }),
+    }));
 
     const setCursorActiveClass = (active: boolean) => {
       if (!hideDefaultCursor) return;
@@ -89,48 +119,38 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
       currentLeaveHandler = null;
     };
 
-    gsap.set(cursor, {
-      xPercent: -50,
-      yPercent: -50,
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-      opacity: 0,
-    });
-
     const createSpinTimeline = () => {
       spinTl.current?.kill();
       spinTl.current = gsap
         .timeline({ repeat: -1 })
-        .to(cursor, { rotation: "+=360", duration: spinDuration, ease: "none" });
+        .to(cursor, {
+          rotation: "+=360",
+          duration: spinDuration,
+          ease: "none",
+        });
     };
 
     createSpinTimeline();
 
     const tickerFn = () => {
-      if (!targetCornerPositionsRef.current || !cursorRef.current || !cornersRef.current) {
-        return;
-      }
+      const targets = targetCornerPositionsRef.current;
+      if (!targets) return;
       const strength = activeStrengthRef.current.current;
       if (strength === 0) return;
-      const cursorX = gsap.getProperty(cursorRef.current, "x") as number;
-      const cursorY = gsap.getProperty(cursorRef.current, "y") as number;
-      const corners = Array.from(cornersRef.current);
-      corners.forEach((corner, i) => {
-        const currentX = gsap.getProperty(corner, "x") as number;
-        const currentY = gsap.getProperty(corner, "y") as number;
-        const targetX = targetCornerPositionsRef.current![i].x - cursorX;
-        const targetY = targetCornerPositionsRef.current![i].y - cursorY;
-        const finalX = currentX + (targetX - currentX) * strength;
-        const finalY = currentY + (targetY - currentY) * strength;
-        const duration = strength >= 0.99 ? (parallaxOn ? 0.2 : 0) : 0.05;
-        gsap.to(corner, {
-          x: finalX,
-          y: finalY,
-          duration,
-          ease: duration === 0 ? "none" : "power1.out",
-          overwrite: "auto",
-        });
-      });
+
+      const nextOffsets = lerpCornerOffsets(
+        cornerOffsetsRef.current,
+        targets,
+        pointerRef.current.x,
+        pointerRef.current.y,
+        strength
+      );
+      cornerOffsetsRef.current = nextOffsets;
+
+      for (let i = 0; i < cornerQuickSetters.length; i++) {
+        cornerQuickSetters[i].x(nextOffsets[i].x);
+        cornerQuickSetters[i].y(nextOffsets[i].y);
+      }
     };
 
     tickerFnRef.current = tickerFn;
@@ -142,7 +162,10 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
 
     const moveHandler = (e: MouseEvent) => {
       setCursorActiveClass(!isTextInput(e.target));
-      moveCursor(e.clientX, e.clientY);
+      pointerRef.current.x = e.clientX;
+      pointerRef.current.y = e.clientY;
+      cursorQuickX(e.clientX);
+      cursorQuickY(e.clientY);
     };
 
     const keyDownHandler = (e: KeyboardEvent) => {
@@ -156,10 +179,11 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
     };
 
     const scrollHandler = () => {
-      if (!activeTarget || !cursorRef.current) return;
-      const mouseX = gsap.getProperty(cursorRef.current, "x") as number;
-      const mouseY = gsap.getProperty(cursorRef.current, "y") as number;
-      const elementUnderMouse = document.elementFromPoint(mouseX, mouseY);
+      if (!activeTarget) return;
+      const elementUnderMouse = document.elementFromPoint(
+        pointerRef.current.x,
+        pointerRef.current.y
+      );
       const isStillOverTarget =
         elementUnderMouse &&
         (elementUnderMouse === activeTarget ||
@@ -197,7 +221,7 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
         }
         current = current.parentElement;
       }
-      if (!target || !cursorRef.current || !cornersRef.current) return;
+      if (!target || !cursorRef.current) return;
 
       const computed = window.getComputedStyle(target);
       if (
@@ -223,72 +247,49 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
       }
 
       activeTarget = target;
-      const corners = Array.from(cornersRef.current);
-      corners.forEach((corner) => gsap.killTweensOf(corner));
-      gsap.killTweensOf(cursorRef.current, "rotation");
       spinTl.current?.pause();
       gsap.set(cursorRef.current, { rotation: 0 });
 
       const rect = target.getBoundingClientRect();
-      const { borderWidth, cornerSize } = constants;
-      const cursorX = gsap.getProperty(cursorRef.current, "x") as number;
-      const cursorY = gsap.getProperty(cursorRef.current, "y") as number;
-
-      targetCornerPositionsRef.current = [
-        { x: rect.left - borderWidth, y: rect.top - borderWidth },
-        { x: rect.right + borderWidth - cornerSize, y: rect.top - borderWidth },
-        { x: rect.right + borderWidth - cornerSize, y: rect.bottom + borderWidth - cornerSize },
-        { x: rect.left - borderWidth, y: rect.bottom + borderWidth - cornerSize },
-      ];
+      const targets = computeCornerTargets(rect, constants.borderWidth, constants.cornerSize);
+      targetCornerPositionsRef.current = targets;
 
       gsap.ticker.add(tickerFnRef.current!);
-      gsap.to(activeStrengthRef.current, { current: 1, duration: hoverDuration, ease: "power2.out" });
-
-      corners.forEach((corner, i) => {
-        gsap.to(corner, {
-          x: targetCornerPositionsRef.current![i].x - cursorX,
-          y: targetCornerPositionsRef.current![i].y - cursorY,
-          duration: 0.2,
-          ease: "power2.out",
-        });
+      gsap.to(activeStrengthRef.current, {
+        current: 1,
+        duration: hoverDuration,
+        ease: "power2.out",
       });
+
+      const snapped = lerpCornerOffsets(
+        cornerOffsetsRef.current,
+        targets,
+        pointerRef.current.x,
+        pointerRef.current.y,
+        1
+      );
+      cornerOffsetsRef.current = snapped;
+      for (let i = 0; i < cornerQuickSetters.length; i++) {
+        cornerQuickSetters[i].x(snapped[i].x);
+        cornerQuickSetters[i].y(snapped[i].y);
+      }
 
       const leaveHandler = () => {
         gsap.ticker.remove(tickerFnRef.current!);
         targetCornerPositionsRef.current = null;
         gsap.set(activeStrengthRef.current, { current: 0, overwrite: true });
         activeTarget = null;
-        if (cornersRef.current) {
-          const resetCorners = Array.from(cornersRef.current);
-          gsap.killTweensOf(resetCorners);
-          const { cornerSize: cs } = constants;
-          const positions = [
-            { x: -cs * 1.5, y: -cs * 1.5 },
-            { x: cs * 0.5, y: -cs * 1.5 },
-            { x: cs * 0.5, y: cs * 0.5 },
-            { x: -cs * 1.5, y: cs * 0.5 },
-          ];
-          const tl = gsap.timeline();
-          resetCorners.forEach((corner, index) => {
-            tl.to(corner, { x: positions[index].x, y: positions[index].y, duration: 0.25, ease: "power3.out" }, 0);
-          });
+
+        const reset = computeRestingCornerOffsets(constants.cornerSize);
+        cornerOffsetsRef.current = reset;
+        for (let i = 0; i < cornerQuickSetters.length; i++) {
+          cornerQuickSetters[i].x(reset[i].x);
+          cornerQuickSetters[i].y(reset[i].y);
         }
+
         resumeTimeout = setTimeout(() => {
-          if (!activeTarget && cursorRef.current && spinTl.current) {
-            const currentRotation = gsap.getProperty(cursorRef.current, "rotation") as number;
-            const normalizedRotation = currentRotation % 360;
-            spinTl.current.kill();
-            spinTl.current = gsap
-              .timeline({ repeat: -1 })
-              .to(cursorRef.current, { rotation: "+=360", duration: spinDuration, ease: "none" });
-            gsap.to(cursorRef.current, {
-              rotation: normalizedRotation + 360,
-              duration: spinDuration * (1 - normalizedRotation / 360),
-              ease: "none",
-              onComplete: () => {
-                spinTl.current?.restart();
-              },
-            });
+          if (!activeTarget && cursorRef.current) {
+            createSpinTimeline();
           }
           resumeTimeout = null;
         }, 50);
@@ -322,7 +323,7 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
       targetCornerPositionsRef.current = null;
       activeStrengthObj.current = 0;
     };
-  }, [targetSelector, spinDuration, moveCursor, constants, hideDefaultCursor, enabled, hoverDuration, parallaxOn]);
+  }, [targetSelector, spinDuration, constants, hideDefaultCursor, enabled, hoverDuration, parallaxOn]);
 
   if (!enabled) {
     return null;
