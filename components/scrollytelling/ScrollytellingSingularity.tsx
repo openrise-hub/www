@@ -309,7 +309,7 @@ export default function ScrollytellingSingularity({
               </div>
 
               <p className="sing-sub relative z-10 text-center mx-auto max-w-2xl text-[#fcf7f8] !font-bold text-base sm:text-lg md:text-xl leading-relaxed drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)] !mt-0">
-                {allProjects.length} open-source tools, libraries, and MCP servers maintained in public by Openrise.
+                {siteConfig.description}
               </p>
               <div className="sing-cta-row relative z-10 mt-6 sm:mt-7">
                 <button
