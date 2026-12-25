@@ -62,7 +62,7 @@ export default function Header() {
           type="button"
           onClick={() => navigate("#start")}
           aria-label="Openrise home, scroll to top"
-          className="inline-flex items-center min-h-11 pr-2 cursor-target"
+          className="inline-flex items-center min-h-11 pr-2 focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.97] transition-transform duration-150 cursor-target"
         >
           <Image
             src="/OpenriseWhiteTextNoBG.svg"
@@ -80,7 +80,7 @@ export default function Header() {
               key={link.label}
               href={link.href}
               onClick={(e) => handleNavClick(e, link.href)}
-              className="text-base text-[#b8c4cc] hover:text-foreground hover:bg-white/10 px-3 py-2 transition-[color,background-color] duration-150 cursor-target"
+              className="text-base text-[#b8c4cc] hover:text-foreground hover:bg-white/10 focus-visible:text-foreground focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.97] px-3 py-2 min-h-11 inline-flex items-center transition-[color,background-color,transform] duration-150 cursor-target"
             >
               {link.label}
             </a>
@@ -91,19 +91,19 @@ export default function Header() {
           <Drawer side="right" open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DrawerTrigger
               aria-label="Open navigation menu"
-              className="w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon transition-[color,border-color] duration-150 cursor-target"
+              className="w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon focus-visible:border-lemon focus-visible:text-lemon focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.97] transition-[color,border-color,transform] duration-150 cursor-target"
             >
               <MenuIcon className="w-5 h-5" aria-hidden="true" />
             </DrawerTrigger>
             <DrawerBackdrop className="openrise-backdrop" />
             <DrawerContent className="openrise-drawer" initialFocus="content">
               <div className="flex items-center justify-between pb-6 border-b border-white/10">
-                <DrawerTitle className="font-mono text-xs uppercase tracking-[0.24em] text-lemon">
+                <DrawerTitle className="font-mono text-sm font-semibold text-lemon">
                   Navigation
                 </DrawerTitle>
                 <DrawerClose
                   aria-label="Close navigation menu"
-                  className="w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon transition-[color,border-color] duration-150"
+                  className="w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon focus-visible:border-lemon focus-visible:text-lemon focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.97] transition-[color,border-color,transform] duration-150"
                 >
                   <XIcon className="w-5 h-5" aria-hidden="true" />
                 </DrawerClose>
