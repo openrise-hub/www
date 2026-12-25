@@ -61,6 +61,45 @@ html {
   color-scheme: dark;
 }
 
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+
+#blog,
+#contact {
+  scroll-margin-top: 6rem;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 110;
+  padding: 0.65rem 1rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--lemon);
+  color: #1a1a19;
+  font-family: var(--sing-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-140%);
+  transition: transform 0.14s var(--ease-out-expo);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -261,7 +300,8 @@ body.custom-cursor-active select {
   background: none;
   border: none;
   padding: 6px 8px;
-  min-height: 32px;
+  min-height: 44px;
+  min-width: 44px;
   text-decoration: none;
   transition: opacity 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
   flex-direction: row-reverse;

@@ -13,7 +13,7 @@ export default async function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_35%,rgba(249,233,0,0.06)_0%,transparent_70%)]" />
       </div>
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <ScrollytellingSingularity
           featuredProjects={featuredProjects}
           allProjects={allProjects}

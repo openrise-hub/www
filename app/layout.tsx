@@ -93,6 +93,9 @@ export default function RootLayout({
             parallaxOn={false}
             hoverDuration={0.3}
           />
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
           <Header />
           <GlobalCanvas>{children}</GlobalCanvas>
           <ToastProvider />

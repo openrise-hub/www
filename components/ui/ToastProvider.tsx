@@ -19,7 +19,7 @@ export default function ToastProvider() {
           </div>
           <ToastClose
             aria-label="Dismiss notification"
-            className="shrink-0 w-7 h-7 flex items-center justify-center text-slate hover:text-foreground transition-colors"
+            className="shrink-0 w-11 h-11 flex items-center justify-center text-slate hover:text-foreground focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.97] transition-[color,transform] duration-150"
           >
             <XIcon className="w-3.5 h-3.5" aria-hidden="true" />
           </ToastClose>
