@@ -17,8 +17,9 @@
   --sing-ink: var(--foreground);
   --sing-muted: #d1d5db;
   --sing-faint: rgba(252, 247, 248, 0.55);
-  --sing-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --sing-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+  --sing-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sing-sans: var(--font-body), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-display), var(--font-body), sans-serif;
 
   --fs-h1: clamp(2.3rem, 5vw, 4.2rem);
   --fs-h2: clamp(1.85rem, 3.8vw, 3.2rem);
@@ -50,13 +51,53 @@
   --color-slate: var(--slate);
   --color-slate-dim: var(--slate-dim);
 
-  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
-  --font-heading: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-display), var(--font-body), sans-serif;
 }
 
 html {
   scrollbar-gutter: stable;
   color-scheme: dark;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+
+#blog,
+#contact {
+  scroll-margin-top: 6rem;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 110;
+  padding: 0.65rem 1rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--lemon);
+  color: #1a1a19;
+  font-family: var(--sing-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-140%);
+  transition: transform 0.14s var(--ease-out-expo);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 body {
@@ -259,7 +300,8 @@ body.custom-cursor-active select {
   background: none;
   border: none;
   padding: 6px 8px;
-  min-height: 32px;
+  min-height: 44px;
+  min-width: 44px;
   text-decoration: none;
   transition: opacity 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
   flex-direction: row-reverse;
@@ -428,7 +470,7 @@ body.custom-cursor-active select {
 }
 
 .sing-h {
-  font-family: var(--font-sans);
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: var(--fs-h2);
   line-height: 1.15;
@@ -585,7 +627,7 @@ body.custom-cursor-active select {
 }
 
 .sing-wordbox-t {
-  font-family: var(--font-sans);
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: var(--fs-h3);
   color: var(--sing-ink);
@@ -1071,7 +1113,7 @@ body.custom-cursor-active select {
 }
 
 .sing-hub-card-title {
-  font-family: var(--font-sans);
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: 0.95rem;
   color: var(--sing-ink);
@@ -1421,8 +1463,8 @@ body.custom-cursor-active select {
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
-  font-family: var(--font-sans);
-  font-weight: 900;
+  font-family: var(--font-heading);
+  font-weight: 700;
   font-size: clamp(2.5rem, 7.8vw, 6.8rem);
   line-height: 0.86;
   letter-spacing: -0.045em;
@@ -1477,8 +1519,8 @@ body.custom-cursor-active select {
 }
 
 .scene-loader-vertical-pct {
-  font-family: var(--font-sans);
-  font-weight: 900;
+  font-family: var(--font-heading);
+  font-weight: 700;
   font-size: clamp(2.6rem, 6.2vw, 5.2rem);
   line-height: 0.9;
   letter-spacing: -0.04em;
