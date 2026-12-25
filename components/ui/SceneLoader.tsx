@@ -4,9 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
 import { markReadyFallback, useSceneReadiness } from "@/lib/sceneReadiness";
 import {
-  computeCellDissolveState,
+  DISSOLVE_RIM_WIDTH,
+  DISSOLVE_SWEEP_SCALE,
+  buildSortedCellThresholds,
+  findThresholdIndex,
   generateRosetteCircles,
   hashCellTone,
+  type SortedCellThresholds,
 } from "./pixelMosaicMath";
 
 const CELL_SIZE = 11;
@@ -100,6 +104,55 @@ function DotMatrix({
   );
 }
 
+function paintStaticMosaicCanvas(
+  existing: HTMLCanvasElement | null,
+  width: number,
+  height: number,
+  dpr: number,
+  cols: number,
+  rows: number
+): HTMLCanvasElement | null {
+  const offscreen = existing ?? document.createElement("canvas");
+  offscreen.width = Math.max(1, Math.floor(width * dpr));
+  offscreen.height = Math.max(1, Math.floor(height * dpr));
+  const offCtx = offscreen.getContext("2d");
+  if (!offCtx) return null;
+  offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  offCtx.clearRect(0, 0, width, height);
+
+  const bandTop = height * 0.56;
+  const bandBottom = height * 0.8;
+
+  for (let r = 0; r < rows; r++) {
+    const y = r * CELL_SIZE;
+    const inBand = y + CELL_SIZE * 0.5 >= bandTop && y + CELL_SIZE * 0.5 <= bandBottom;
+
+    for (let c = 0; c < cols; c++) {
+      const x = c * CELL_SIZE;
+      const h = hashCellTone(c, r);
+      const h2 = hashCellTone(c + 137, r + 293);
+
+      if (inBand) {
+        if (h2 > 0.972) {
+          offCtx.fillStyle = "rgba(249, 233, 0, 0.34)";
+        } else {
+          const idx = Math.floor(h * BAND_PALETTE.length);
+          offCtx.fillStyle = BAND_PALETTE[idx];
+        }
+      } else if (h2 > 0.991) {
+        offCtx.fillStyle = "rgba(249, 233, 0, 0.16)";
+      } else {
+        const idx = Math.floor(h * CHARCOAL_PALETTE.length);
+        offCtx.fillStyle = CHARCOAL_PALETTE[idx];
+      }
+
+      offCtx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+    }
+  }
+
+  return offscreen;
+}
+
 type LoaderPhase = "loading" | "dissolving" | "done";
 
 export default function SceneLoader() {
@@ -110,6 +163,12 @@ export default function SceneLoader() {
 
   const loaderRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const staticCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sortedRef = useRef<SortedCellThresholds | null>(null);
+  const cursorsRef = useRef<{ clearEnd: number; rimEnd: number }>({
+    clearEnd: 0,
+    rimEnd: 0,
+  });
   const gridRef = useRef<{ cols: number; rows: number; width: number; height: number }>({
     cols: 0,
     rows: 0,
@@ -122,55 +181,57 @@ export default function SceneLoader() {
 
   const rosetteCircles = useMemo(() => generateRosetteCircles(142, 14), []);
 
-  const drawMosaic = useCallback((dissolveProgress: number) => {
+  const applyDissolveIncremental = useCallback((dissolveProgress: number) => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const sorted = sortedRef.current;
+    const staticCanvas = staticCanvasRef.current;
+    if (!canvas || !sorted || !staticCanvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const { cols, rows, width, height } = gridRef.current;
-    if (cols <= 0 || rows <= 0) return;
+    const { cols, width, height } = gridRef.current;
+    const total = sorted.thresholds.length;
+    if (cols <= 0 || total === 0) return;
 
-    ctx.clearRect(0, 0, width, height);
+    let clearEnd = 0;
+    let rimEnd = 0;
+    if (dissolveProgress >= 1) {
+      clearEnd = total;
+      rimEnd = total;
+    } else if (dissolveProgress > 0) {
+      const sweep = dissolveProgress * DISSOLVE_SWEEP_SCALE;
+      clearEnd = findThresholdIndex(sorted.thresholds, sweep - DISSOLVE_RIM_WIDTH);
+      rimEnd = findThresholdIndex(sorted.thresholds, sweep);
+    }
 
-    const bandTop = height * 0.56;
-    const bandBottom = height * 0.8;
+    const cursors = cursorsRef.current;
+    if (clearEnd < cursors.clearEnd || rimEnd < cursors.rimEnd) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(staticCanvas, 0, 0, width, height);
+      cursors.clearEnd = 0;
+      cursors.rimEnd = 0;
+    }
 
-    for (let r = 0; r < rows; r++) {
-      const y = r * CELL_SIZE;
-      const inBand = y + CELL_SIZE * 0.5 >= bandTop && y + CELL_SIZE * 0.5 <= bandBottom;
+    for (let i = cursors.clearEnd; i < clearEnd; i++) {
+      const cellIdx = sorted.cellIndices[i];
+      const c = cellIdx % cols;
+      const r = (cellIdx - c) / cols;
+      ctx.clearRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    }
 
-      for (let c = 0; c < cols; c++) {
-        const state = computeCellDissolveState(c, r, cols, rows, dissolveProgress);
-        if (state === "clear") continue;
-
-        const x = c * CELL_SIZE;
-        if (state === "rim") {
-          ctx.fillStyle = "#f9e900";
-          ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
-          continue;
-        }
-
-        const h = hashCellTone(c, r);
-        const h2 = hashCellTone(c + 137, r + 293);
-
-        if (inBand) {
-          if (h2 > 0.972) {
-            ctx.fillStyle = "rgba(249, 233, 0, 0.34)";
-          } else {
-            const idx = Math.floor(h * BAND_PALETTE.length);
-            ctx.fillStyle = BAND_PALETTE[idx];
-          }
-        } else if (h2 > 0.991) {
-          ctx.fillStyle = "rgba(249, 233, 0, 0.16)";
-        } else {
-          const idx = Math.floor(h * CHARCOAL_PALETTE.length);
-          ctx.fillStyle = CHARCOAL_PALETTE[idx];
-        }
-
-        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+    const rimStart = Math.max(clearEnd, cursors.rimEnd);
+    if (rimStart < rimEnd) {
+      ctx.fillStyle = "#f9e900";
+      for (let i = rimStart; i < rimEnd; i++) {
+        const cellIdx = sorted.cellIndices[i];
+        const c = cellIdx % cols;
+        const r = (cellIdx - c) / cols;
+        ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
       }
     }
+
+    cursors.clearEnd = clearEnd;
+    cursors.rimEnd = rimEnd;
   }, []);
 
   const resizeAndPaint = useCallback(() => {
@@ -181,29 +242,50 @@ export default function SceneLoader() {
     const height =
       loaderRef.current?.clientHeight || document.documentElement.clientHeight || window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const backingW = Math.max(1, Math.floor(width * dpr));
+    const backingH = Math.max(1, Math.floor(height * dpr));
 
-    canvas.width = Math.max(1, Math.floor(width * dpr));
-    canvas.height = Math.max(1, Math.floor(height * dpr));
+    canvas.width = backingW;
+    canvas.height = backingH;
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
 
     const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    gridRef.current = {
-      cols: Math.ceil(width / CELL_SIZE),
-      rows: Math.ceil(height / CELL_SIZE),
+    const cols = Math.ceil(width / CELL_SIZE);
+    const rows = Math.ceil(height / CELL_SIZE);
+
+    const offscreen = paintStaticMosaicCanvas(
+      staticCanvasRef.current,
       width,
       height,
-    };
+      dpr,
+      cols,
+      rows
+    );
+    if (!offscreen) return;
 
-    drawMosaic(dissolveRef.current);
-  }, [drawMosaic]);
+    staticCanvasRef.current = offscreen;
+    sortedRef.current = buildSortedCellThresholds(cols, rows);
+    cursorsRef.current = { clearEnd: 0, rimEnd: 0 };
+    gridRef.current = { cols, rows, width, height };
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(offscreen, 0, 0, width, height);
+
+    if (dissolveRef.current > 0) {
+      applyDissolveIncremental(dissolveRef.current);
+    }
+  }, [applyDissolveIncremental]);
 
   useEffect(() => {
-    if (phase === "done") return;
+    if (phase === "done") {
+      staticCanvasRef.current = null;
+      sortedRef.current = null;
+      return;
+    }
     resizeAndPaint();
     window.addEventListener("resize", resizeAndPaint, { passive: true });
     return () => {
@@ -263,7 +345,7 @@ export default function SceneLoader() {
         const raw = Math.max(0, Math.min(1, (elapsed - dissolveDelay) / dissolveDuration));
         const eased = 1 - Math.pow(1 - raw, 2.2);
         dissolveRef.current = eased;
-        drawMosaic(eased);
+        applyDissolveIncremental(eased);
 
         if (!releasedPointer && eased >= 0.45) {
           releasedPointer = true;
@@ -288,7 +370,7 @@ export default function SceneLoader() {
         rafRef.current = null;
       }
     };
-  }, [readiness.ready, reducedMotion, drawMosaic]);
+  }, [readiness.ready, reducedMotion, applyDissolveIncremental]);
 
   if (phase === "done") {
     return null;
