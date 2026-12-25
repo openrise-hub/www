@@ -11,8 +11,9 @@ import {
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { ArrowRightIcon, GithubIcon, XIcon } from "@/components/ui";
+import { GithubIcon, XIcon } from "@/components/ui";
 import { captureEvent } from "@/components/providers/PostHogProvider";
+import { formatCount, formatRepositoryCount, formatStarCount } from "@/lib/format";
 import type { OpenriseProject, ProjectCategory } from "@/lib/projects";
 import { subscribeRingSync, type RingSyncData } from "./ringSync";
 
@@ -44,35 +45,35 @@ interface ProjectConstellationProps {
 
 function ProjectCardItem({ project }: { project: OpenriseProject }) {
   return (
-    <article className="flex flex-col gap-3 p-4 bg-[#242423] border border-[rgba(249,233,0,0.18)] hover:border-lemon transition-[border-color,background-color] duration-200">
+    <article className="flex flex-col gap-3 p-4 bg-[#242423] border border-white/14 hover:border-lemon transition-[border-color,background-color] duration-150">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-mono text-sm font-semibold text-foreground tracking-wide truncate">
+          <h3 className="font-mono text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
             {project.name}
           </h3>
           {project.language && (
-            <span className="text-[0.68rem] font-mono uppercase tracking-wider text-[#9bb0bc]">
+            <span className="text-xs font-mono text-[#9bb0bc]">
               {project.language}
             </span>
           )}
         </div>
-        <span className="text-[0.68rem] font-mono text-lemon tabular-nums shrink-0">
-          ★ {project.stars}
+        <span className="text-xs font-mono text-lemon tabular-nums shrink-0">
+          ★ {formatCount(project.stars)}
         </span>
       </div>
       <p className="text-xs text-[#c5cdc8] leading-relaxed line-clamp-3">
         {project.description}
       </p>
-      <div className="mt-auto pt-3 border-t border-white/10 flex flex-wrap items-center gap-3">
+      <div className="mt-auto pt-3 border-t border-white/10 flex flex-wrap items-center gap-4">
         <a
           href={project.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => captureEvent("catalog_project_github_clicked", { project: project.name })}
-          className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-lemon hover:underline cursor-target"
+          className="inline-flex items-center gap-1.5 min-h-[36px] font-mono text-xs text-lemon hover:underline focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.98] transition-transform duration-150 cursor-target"
         >
-          <GithubIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Code</span>
+          <GithubIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Source code</span>
         </a>
         {project.liveUrl && (
           <a
@@ -80,10 +81,12 @@ function ProjectCardItem({ project }: { project: OpenriseProject }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => captureEvent("catalog_project_live_clicked", { project: project.name })}
-            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-foreground hover:text-lemon transition-colors cursor-target"
+            className="inline-flex items-center gap-1 min-h-[36px] font-mono text-xs text-foreground hover:text-lemon focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.98] transition-[color,transform] duration-150 cursor-target"
           >
-            <span>Live</span>
-            <ArrowRightIcon className="w-3 h-3" aria-hidden="true" />
+            <span>Live site</span>
+            <span aria-hidden="true" className="text-sm leading-none">
+              ›
+            </span>
           </a>
         )}
       </div>
@@ -352,13 +355,13 @@ export default function ProjectConstellation({
             style={{ top: idx === 0 ? "35%" : "65%" }}
           >
             <div className="sing-card-head">
-              <span className="sing-card-ico">
+              <span className="sing-card-ico shrink-0">
                 <GithubIcon className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
-                <span className="sing-card-name truncate">{repo.name}</span>
+                <span className="sing-card-name [overflow-wrap:anywhere]">{repo.name}</span>
                 {repo.language && (
-                  <span className="text-[0.65rem] text-[#9bb0bc] font-mono tracking-wider uppercase">
+                  <span className="text-xs text-[#9bb0bc] font-mono">
                     {repo.language}
                   </span>
                 )}
@@ -367,10 +370,13 @@ export default function ProjectConstellation({
             <p className="sing-card-tag">{repo.description}</p>
             <div className="sing-card-cta">
               <span className="tabular-nums">
-                ★ {repo.stars} {repo.stars === 1 ? "Star" : "Stars"}
+                {formatStarCount(repo.stars)}
               </span>
-              <span className="flex items-center gap-1 font-mono text-[0.65rem] text-lemon">
-                VIEW CODE <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="flex items-center gap-1 font-mono text-xs text-lemon">
+                <span>GitHub</span>
+                <span aria-hidden="true" className="text-sm leading-none">
+                  ›
+                </span>
               </span>
             </div>
           </a>
@@ -392,13 +398,13 @@ export default function ProjectConstellation({
             style={{ top: idx === 0 ? "35%" : "65%" }}
           >
             <div className="sing-card-head">
-              <span className="sing-card-ico">
+              <span className="sing-card-ico shrink-0">
                 <GithubIcon className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
-                <span className="sing-card-name truncate">{repo.name}</span>
+                <span className="sing-card-name [overflow-wrap:anywhere]">{repo.name}</span>
                 {repo.language && (
-                  <span className="text-[0.65rem] text-[#9bb0bc] font-mono tracking-wider uppercase">
+                  <span className="text-xs text-[#9bb0bc] font-mono">
                     {repo.language}
                   </span>
                 )}
@@ -407,10 +413,13 @@ export default function ProjectConstellation({
             <p className="sing-card-tag">{repo.description}</p>
             <div className="sing-card-cta">
               <span className="tabular-nums">
-                ★ {repo.stars} {repo.stars === 1 ? "Star" : "Stars"}
+                {formatStarCount(repo.stars)}
               </span>
-              <span className="flex items-center gap-1 font-mono text-[0.65rem] text-lemon">
-                VIEW CODE <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="flex items-center gap-1 font-mono text-xs text-lemon">
+                <span>GitHub</span>
+                <span aria-hidden="true" className="text-sm leading-none">
+                  ›
+                </span>
               </span>
             </div>
           </a>
@@ -426,19 +435,18 @@ export default function ProjectConstellation({
           }}
         >
           <DialogTrigger
-            className={`sing-cta sing-cta--ghost !h-11 !px-5 !text-xs !bg-[#1d1d1c]/95 backdrop-blur-md ${
+            className={`sing-cta sing-cta--ghost !h-11 !px-5 !text-xs !bg-[#1d1d1c]/95 ${
               isActive ? "cursor-target" : "pointer-events-none"
             }`}
           >
-            <span>Explore All {allProjects.length} Projects</span>
-            <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Browse all {formatRepositoryCount(allProjects.length)}</span>
           </DialogTrigger>
           <DialogBackdrop className="openrise-backdrop" />
           <DialogContent className="openrise-dialog" initialFocus="content">
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
               <div className="min-w-0">
                 <DialogTitle className="text-2xl font-bold text-foreground tracking-tight">
-                  Openrise Ecosystem
+                  Openrise Repositories
                 </DialogTitle>
                 <DialogDescription className="text-sm text-[#b0bab4] mt-1">
                   Active open-source applications, developer utilities, and MCP servers.
@@ -446,7 +454,7 @@ export default function ProjectConstellation({
               </div>
               <DialogClose
                 aria-label="Close project catalog"
-                className="shrink-0 w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon transition-colors cursor-target"
+                className="shrink-0 w-11 h-11 flex items-center justify-center border border-white/20 text-foreground hover:border-lemon hover:text-lemon focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.97] transition-[color,border-color,transform] duration-150 cursor-target"
               >
                 <XIcon className="w-5 h-5" aria-hidden="true" />
               </DialogClose>
@@ -463,9 +471,9 @@ export default function ProjectConstellation({
                     <TabsTab
                       key={tab.value}
                       value={tab.value}
-                      className="px-3.5 min-h-10 font-mono text-xs uppercase tracking-wider border border-white/15 text-[#c5cdc8] hover:border-lemon hover:text-foreground data-selected:bg-lemon data-selected:text-[#1a1a19] data-selected:border-lemon data-selected:font-bold transition-[background-color,color,border-color] duration-150 cursor-target"
+                      className="px-3.5 min-h-11 font-mono text-xs border border-white/15 text-[#c5cdc8] hover:border-lemon hover:text-foreground focus-visible:outline-2 focus-visible:outline-lemon active:scale-[0.98] data-selected:bg-lemon data-selected:text-[#1a1a19] data-selected:border-lemon data-selected:font-bold transition-[background-color,color,border-color,transform] duration-150 cursor-target"
                     >
-                      {tab.label} ({count})
+                      {tab.label} ({formatCount(count)})
                     </TabsTab>
                   );
                 })}
