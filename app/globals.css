@@ -35,8 +35,8 @@
   --glass-blur: blur(8px);
   --glass-radius: 0px;
   --glass-hair: rgba(249, 233, 0, 0.18);
-  --glass-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset, 0 8px 30px -6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.3);
-  --glass-shadow-hover: 0 1px 0 0 rgba(255, 255, 255, 0.12) inset, 0 14px 40px -8px rgba(0, 0, 0, 0.9), 0 0 28px -4px rgba(249, 233, 0, 0.45);
+  --glass-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65);
+  --glass-shadow-hover: 0 12px 30px -10px rgba(0, 0, 0, 0.8);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --sing-enter: 0.85s;
   --sing-chrome: 5.5rem;
@@ -228,9 +228,8 @@ body.custom-cursor-active select {
   transform: scaleX(var(--sing-p, 0));
   transform-origin: left center;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--lemon-dim), var(--lemon));
-  box-shadow: 0 0 8px var(--lemon-dim);
-  transition: transform 0.4s var(--ease-out-expo);
+  background: var(--lemon);
+  transition: transform 0.2s var(--ease-out-expo);
 }
 
 .h2-side {
@@ -288,8 +287,7 @@ body.custom-cursor-active select {
 
 .h2-side-item.is-active .h2-side-tick {
   background: var(--lemon);
-  box-shadow: 0 0 10px var(--lemon);
-  transform: scale(1.6);
+  transform: scale(1.4);
 }
 
 .h2-side-item.is-active .h2-side-label {
@@ -315,10 +313,10 @@ body.custom-cursor-active select {
   visibility: hidden;
   overflow: hidden;
   pointer-events: none;
-  transform: translateY(28px) scale(0.98);
-  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-              visibility 0.65s;
+  transform: translateY(16px);
+  transition: opacity 0.24s var(--ease-out-expo),
+              transform 0.24s var(--ease-out-expo),
+              visibility 0.24s;
 }
 
 .sing-beat.is-active {
@@ -338,13 +336,15 @@ body.custom-cursor-active select {
 .sing-beat:not(.is-active) {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-24px) scale(0.98);
+  transform: translateY(-12px);
+  transition: opacity 0.18s var(--ease-out-expo),
+              transform 0.18s var(--ease-out-expo),
+              visibility 0.18s;
   pointer-events: none !important;
 }
 
 .sing-beat:not(.is-active) .sing-card,
-.sing-beat:not(.is-active) .sing-hub-card,
-.sing-beat:not(.is-active) .sing-hubbox {
+.sing-beat:not(.is-active) .sing-hub-card {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -391,10 +391,9 @@ body.custom-cursor-active select {
 
 .sing-kicker::before {
   content: "";
-  width: clamp(20px, 3vw, 38px);
+  width: clamp(20px, 3vw, 32px);
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--lemon));
-  box-shadow: 0 0 6px var(--lemon-dim);
+  background: var(--lemon);
 }
 
 .sing-h {
@@ -410,7 +409,6 @@ body.custom-cursor-active select {
 
 .sing-h .g {
   color: var(--lemon);
-  text-shadow: 0 0 28px rgba(249, 233, 0, 0.45);
 }
 
 .sing-h--hero {
@@ -551,7 +549,6 @@ body.custom-cursor-active select {
   stroke-width: 2;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 10px rgba(249, 233, 0, 0.65));
 }
 
 .sing-wordbox-t {
@@ -654,7 +651,6 @@ body.custom-cursor-active select {
 
 .sing-const.is-live .sing-beam {
   opacity: 0.96;
-  animation: sing-breathe 4s ease-in-out infinite;
 }
 
 .sing-edge {
@@ -703,16 +699,14 @@ body.custom-cursor-active select {
   margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 8px 2px rgba(249, 233, 0, 0.95), 0 0 16px 4px rgba(249, 233, 0, 0.6);
   pointer-events: none;
   opacity: 0;
   z-index: 20;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.2s ease;
 }
 
 .sing-const.is-live .sing-tip {
   opacity: 1;
-  animation: sing-node-pulse 2.4s ease-in-out infinite;
 }
 
 .sing-node {
@@ -722,26 +716,14 @@ body.custom-cursor-active select {
   margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: #f9e900;
-  box-shadow: 0 0 8px 2px rgba(249, 233, 0, 0.95), 0 0 16px 4px rgba(249, 233, 0, 0.6);
   pointer-events: none;
   opacity: 0;
   z-index: 20;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.2s ease;
 }
 
 .sing-const.is-live .sing-node {
   opacity: 1;
-  animation: sing-node-pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes sing-breathe {
-  0%, 100% { opacity: 0.78; }
-  50% { opacity: 1; }
-}
-
-@keyframes sing-node-pulse {
-  0%, 100% { opacity: 0.55; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.15); }
 }
 
 @keyframes sing-flow {
@@ -781,20 +763,26 @@ body.custom-cursor-active select {
   padding: 1.1rem 1.25rem;
   border-radius: var(--glass-radius);
   text-decoration: none;
-  background: var(--glass-fill);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-hair);
+  background: rgba(28, 28, 27, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: var(--glass-shadow);
   pointer-events: auto;
-  transition: transform 0.22s var(--ease-out-expo), border-color 0.2s ease, box-shadow 0.22s var(--ease-out-expo), background-color 0.2s ease;
+  transition: transform 0.18s var(--ease-out-expo), border-color 0.18s ease-out, background-color 0.18s ease-out;
+}
+
+.sing-card:focus-visible {
+  border-color: var(--lemon);
+  background: var(--glass-fill-hover);
+}
+
+.sing-card:active {
+  transform: translateY(-50%) scale(0.98);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sing-card:hover {
-    transform: translateY(calc(-50% - 3px));
+    transform: translateY(calc(-50% - 2px));
     border-color: var(--lemon);
-    box-shadow: var(--glass-shadow-hover);
     background: var(--glass-fill-hover);
   }
 }
@@ -904,35 +892,29 @@ body.custom-cursor-active select {
   flex-direction: column;
   padding: 1.15rem 1.35rem;
   border-radius: 0px;
-  background: rgba(36, 36, 35, 0.72);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid rgba(249, 233, 0, 0.18);
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: rgba(28, 28, 27, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--glass-shadow);
   text-decoration: none;
   pointer-events: auto;
-  transform-style: preserve-3d;
   overflow: hidden;
-  transition: border-color 0.28s ease, box-shadow 0.28s ease;
+  transition: border-color 0.18s ease-out, background-color 0.18s ease-out, transform 0.14s var(--ease-out-expo);
 }
 
-.sing-hub-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle 120px at var(--mx, 50%) var(--my, 50%), rgba(249, 233, 0, 0.15), transparent 70%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-.sing-hub-card:hover::before {
-  opacity: 1;
-}
-
-.sing-hub-card:hover {
+.sing-hub-card:focus-visible {
   border-color: var(--lemon);
-  box-shadow: 0 18px 45px -10px rgba(0, 0, 0, 0.9), 0 0 25px rgba(249, 233, 0, 0.25);
+  background: var(--glass-fill-hover);
+}
+
+.sing-hub-card:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sing-hub-card:hover {
+    border-color: var(--lemon);
+    background: var(--glass-fill-hover);
+  }
 }
 
 .sing-hub-card-head {
