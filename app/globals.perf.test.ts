@@ -51,4 +51,21 @@ describe("globals.css compositor performance", () => {
     expect(css).toContain(".sing-beat:not(.is-active) .sing-card");
     expect(css).toContain("backdrop-filter: none;");
   });
+
+  it("removes dead CSS, edge-stripe accents, decorative pulses, and keeps beat transitions under 300ms", () => {
+    expect(css).not.toContain(".sing-col::before");
+    expect(css).not.toContain(".sing-cue");
+    expect(css).not.toContain(".sing-table");
+    expect(css).not.toContain(".sing-hubbox");
+    expect(css).not.toContain(".sing-stage");
+    expect(css).not.toContain("sing-breathe");
+    expect(css).not.toContain("sing-node-pulse");
+    expect(css).not.toContain("0 0 8px 2px rgba(249, 233, 0");
+    expect(css).not.toContain("0 0 25px rgba(249, 233, 0");
+
+    const baseBeat = getRuleBody(".sing-beat");
+    expect(baseBeat).toContain("0.24s");
+    const inactiveBeat = getRuleBody(".sing-beat:not(.is-active)");
+    expect(inactiveBeat).toContain("0.18s");
+  });
 });
