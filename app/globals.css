@@ -313,10 +313,10 @@ body.custom-cursor-active select {
   visibility: hidden;
   overflow: hidden;
   pointer-events: none;
-  transform: translateY(16px);
-  transition: opacity 0.24s var(--ease-out-expo),
-              transform 0.24s var(--ease-out-expo),
-              visibility 0.24s;
+  transform: translateY(20px);
+  transition: opacity 0.55s var(--ease-out-expo),
+              transform 0.55s var(--ease-out-expo),
+              visibility 0.55s;
 }
 
 .sing-beat.is-active {
@@ -336,10 +336,10 @@ body.custom-cursor-active select {
 .sing-beat:not(.is-active) {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-12px);
-  transition: opacity 0.18s var(--ease-out-expo),
-              transform 0.18s var(--ease-out-expo),
-              visibility 0.18s;
+  transform: translateY(-16px);
+  transition: opacity 0.32s var(--ease-out-expo),
+              transform 0.32s var(--ease-out-expo),
+              visibility 0.32s;
   pointer-events: none !important;
 }
 
@@ -409,6 +409,7 @@ body.custom-cursor-active select {
 
 .sing-h .g {
   color: var(--lemon);
+  text-shadow: 0 0 24px rgba(249, 233, 0, 0.35);
 }
 
 .sing-h--hero {
@@ -651,6 +652,7 @@ body.custom-cursor-active select {
 
 .sing-const.is-live .sing-beam {
   opacity: 0.96;
+  animation: sing-breathe 4s ease-in-out infinite;
 }
 
 .sing-edge {
@@ -699,14 +701,16 @@ body.custom-cursor-active select {
   margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: #ffffff;
+  box-shadow: 0 0 6px 1px rgba(249, 233, 0, 0.72);
   pointer-events: none;
   opacity: 0;
   z-index: 20;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.25s ease;
 }
 
 .sing-const.is-live .sing-tip {
   opacity: 1;
+  animation: sing-node-pulse 2.4s ease-in-out infinite;
 }
 
 .sing-node {
@@ -716,14 +720,26 @@ body.custom-cursor-active select {
   margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: #f9e900;
+  box-shadow: 0 0 6px 1px rgba(249, 233, 0, 0.72);
   pointer-events: none;
   opacity: 0;
   z-index: 20;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.25s ease;
 }
 
 .sing-const.is-live .sing-node {
   opacity: 1;
+  animation: sing-node-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes sing-breathe {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+
+@keyframes sing-node-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
 
 @keyframes sing-flow {
@@ -897,8 +913,19 @@ body.custom-cursor-active select {
   box-shadow: var(--glass-shadow);
   text-decoration: none;
   pointer-events: auto;
+  transform-style: preserve-3d;
   overflow: hidden;
-  transition: border-color 0.18s ease-out, background-color 0.18s ease-out, transform 0.14s var(--ease-out-expo);
+  transition: border-color 0.2s ease-out, background-color 0.2s ease-out, transform 0.14s var(--ease-out-expo);
+}
+
+.sing-hub-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 120px at var(--mx, 50%) var(--my, 50%), rgba(249, 233, 0, 0.14), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
 }
 
 .sing-hub-card:focus-visible {
@@ -914,6 +941,10 @@ body.custom-cursor-active select {
   .sing-hub-card:hover {
     border-color: var(--lemon);
     background: var(--glass-fill-hover);
+  }
+
+  .sing-hub-card:hover::before {
+    opacity: 1;
   }
 }
 
@@ -1330,8 +1361,11 @@ body.custom-cursor-active select {
   .scene-loader.is-dissolving .scene-loader-rosette-frame {
     transform: none !important;
   }
+  .sing-const.is-live .sing-beam,
   .sing-const.is-live .sing-flow,
-  .sing-const.is-live .sing-pulse {
+  .sing-const.is-live .sing-pulse,
+  .sing-const.is-live .sing-tip,
+  .sing-const.is-live .sing-node {
     animation: none !important;
   }
 
