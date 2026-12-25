@@ -23,16 +23,28 @@ describe("globals.css compositor performance", () => {
     expect(inactiveBeat).not.toContain("filter: blur");
   });
 
-  it("scopes SVG flow and pulse animations strictly to .sing-const.is-live", () => {
+  it("scopes SVG and endpoint animations strictly to .sing-const.is-live", () => {
     const flowBase = getRuleBody(".sing-flow");
     const pulseBase = getRuleBody(".sing-pulse");
+    const beamBase = getRuleBody(".sing-beam");
+    const tipBase = getRuleBody(".sing-tip");
+    const nodeBase = getRuleBody(".sing-node");
     const flowLive = getRuleBody(".sing-const.is-live .sing-flow");
     const pulseLive = getRuleBody(".sing-const.is-live .sing-pulse");
+    const beamLive = getRuleBody(".sing-const.is-live .sing-beam");
+    const tipLive = getRuleBody(".sing-const.is-live .sing-tip");
+    const nodeLive = getRuleBody(".sing-const.is-live .sing-node");
 
     expect(flowBase).not.toContain("animation:");
     expect(pulseBase).not.toContain("animation:");
+    expect(beamBase).not.toContain("animation:");
+    expect(tipBase).not.toContain("animation:");
+    expect(nodeBase).not.toContain("animation:");
     expect(flowLive).toContain("animation: sing-flow");
     expect(pulseLive).toContain("animation: sing-pulse");
+    expect(beamLive).toContain("animation: sing-breathe");
+    expect(tipLive).toContain("animation: sing-node-pulse");
+    expect(nodeLive).toContain("animation: sing-node-pulse");
   });
 
   it("replaces SVG drop-shadow filters with a translucent .sing-halo stroke", () => {
@@ -52,20 +64,16 @@ describe("globals.css compositor performance", () => {
     expect(css).toContain("backdrop-filter: none;");
   });
 
-  it("removes dead CSS, edge-stripe accents, decorative pulses, and keeps beat transitions under 300ms", () => {
+  it("removes dead CSS and edge-stripe accents while keeping smooth compositor beat timing", () => {
     expect(css).not.toContain(".sing-col::before");
     expect(css).not.toContain(".sing-cue");
     expect(css).not.toContain(".sing-table");
     expect(css).not.toContain(".sing-hubbox");
     expect(css).not.toContain(".sing-stage");
-    expect(css).not.toContain("sing-breathe");
-    expect(css).not.toContain("sing-node-pulse");
-    expect(css).not.toContain("0 0 8px 2px rgba(249, 233, 0");
-    expect(css).not.toContain("0 0 25px rgba(249, 233, 0");
 
     const baseBeat = getRuleBody(".sing-beat");
-    expect(baseBeat).toContain("0.24s");
+    expect(baseBeat).toContain("0.55s");
     const inactiveBeat = getRuleBody(".sing-beat:not(.is-active)");
-    expect(inactiveBeat).toContain("0.18s");
+    expect(inactiveBeat).toContain("0.32s");
   });
 });

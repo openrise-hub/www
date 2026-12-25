@@ -68,22 +68,79 @@ const BOTTOM_CARD: HubCardData = {
   isExternal: false,
 };
 
+function canHoverFine(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 function ChannelCard({
   item,
   isActive,
+  reducedMotion,
   cardRef,
 }: {
   item: HubCardData;
   isActive: boolean;
+  reducedMotion: boolean;
   cardRef: (el: HTMLAnchorElement | null) => void;
 }) {
   const Icon = item.icon;
+  const cachedRectRef = useRef<DOMRect | null>(null);
+
+  const handleMouseEnter = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (reducedMotion || !canHoverFine()) return;
+    cachedRectRef.current = e.currentTarget.getBoundingClientRect();
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (reducedMotion || !canHoverFine()) return;
+    const card = e.currentTarget;
+    const rect = cachedRectRef.current;
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const normX = Math.max(-1, Math.min(1, (x - rect.width * 0.5) / (rect.width * 0.5)));
+    const normY = Math.max(-1, Math.min(1, (y - rect.height * 0.5) / (rect.height * 0.5)));
+
+    card.style.setProperty('--mx', `${x}px`);
+    card.style.setProperty('--my', `${y}px`);
+
+    gsap.to(card, {
+      rotateY: normX * 6,
+      rotateX: -normY * 6,
+      z: 10,
+      duration: 0.28,
+      ease: 'power2.out',
+      transformPerspective: 900,
+      overwrite: 'auto',
+    });
+  };
+
+  const handleMouseLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    cachedRectRef.current = null;
+    if (reducedMotion) return;
+    gsap.to(e.currentTarget, {
+      rotateX: 0,
+      rotateY: 0,
+      z: 0,
+      duration: 0.45,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+  };
+
   return (
     <a
       href={item.href}
       target={item.isExternal ? '_blank' : undefined}
       rel={item.isExternal ? 'noopener noreferrer' : undefined}
       ref={cardRef}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       className={`sing-hub-card min-h-[44px] ${isActive ? 'cursor-target' : 'pointer-events-none'}`}
     >
       <div className="sing-hub-card-head">
@@ -120,6 +177,9 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
       gsap.set(allEls, {
         x: 0,
         y: 0,
+        z: 0,
+        rotateX: 0,
+        rotateY: 0,
         opacity: isActive ? 1 : 0,
       });
       return;
@@ -128,8 +188,11 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
     if (!isActive) {
       const exitTween = gsap.to(allEls, {
         opacity: 0,
-        y: 8,
-        duration: 0.16,
+        y: 12,
+        rotateX: 0,
+        rotateY: 0,
+        z: 0,
+        duration: 0.26,
         ease: 'power2.out',
       });
       return () => {
@@ -141,29 +204,64 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
 
     tl.fromTo(
       leftEls,
-      { x: -16, opacity: 0 },
-      { x: 0, opacity: 1, stagger: 0.04, duration: 0.24, ease: 'power2.out' },
+      { x: -36, opacity: 0, rotateY: 8 },
+      {
+        x: 0,
+        opacity: 1,
+        rotateY: 0,
+        stagger: 0.08,
+        duration: 0.55,
+        ease: 'power3.out',
+        transformPerspective: 900,
+      },
       0
     );
 
     tl.fromTo(
       rightEls,
-      { x: 16, opacity: 0 },
-      { x: 0, opacity: 1, stagger: 0.04, duration: 0.24, ease: 'power2.out' },
-      0.02
+      { x: 36, opacity: 0, rotateY: -8 },
+      {
+        x: 0,
+        opacity: 1,
+        rotateY: 0,
+        stagger: 0.08,
+        duration: 0.55,
+        ease: 'power3.out',
+        transformPerspective: 900,
+      },
+      0.05
     );
 
     if (bottomEl) {
       tl.fromTo(
         bottomEl,
-        { y: 12, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.24, ease: 'power2.out' },
-        0.04
+        { y: 24, opacity: 0, rotateX: -6 },
+        {
+          y: 0,
+          opacity: 1,
+          rotateX: 0,
+          duration: 0.55,
+          ease: 'power3.out',
+          transformPerspective: 900,
+        },
+        0.1
       );
     }
 
+    const floatTweens = allEls.map((el, idx) =>
+      gsap.to(el, {
+        y: idx % 2 === 0 ? '+=5' : '-=5',
+        duration: 3.4 + (idx % 2) * 0.6,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+        delay: 0.55 + idx * 0.1,
+      })
+    );
+
     return () => {
       tl.kill();
+      floatTweens.forEach((tween) => tween.kill());
     };
   }, [isActive, reducedMotion]);
 
@@ -175,6 +273,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
             key={item.id}
             item={item}
             isActive={isActive}
+            reducedMotion={reducedMotion}
             cardRef={(el) => {
               leftCardsRef.current[idx] = el;
             }}
@@ -188,6 +287,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
             key={item.id}
             item={item}
             isActive={isActive}
+            reducedMotion={reducedMotion}
             cardRef={(el) => {
               rightCardsRef.current[idx] = el;
             }}
@@ -199,6 +299,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
         <ChannelCard
           item={BOTTOM_CARD}
           isActive={isActive}
+          reducedMotion={reducedMotion}
           cardRef={(el) => {
             bottomCardRef.current = el;
           }}

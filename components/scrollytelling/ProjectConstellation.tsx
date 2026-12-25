@@ -13,7 +13,7 @@ import {
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { GithubIcon, XIcon } from "@/components/ui";
 import { captureEvent } from "@/components/providers/PostHogProvider";
-import { formatCount, formatRepositoryCount, formatStarCount } from "@/lib/format";
+import { formatCount, formatStarCount } from "@/lib/format";
 import type { OpenriseProject, ProjectCategory } from "@/lib/projects";
 import { subscribeRingSync, type RingSyncData } from "./ringSync";
 
@@ -439,7 +439,7 @@ export default function ProjectConstellation({
               isActive ? "cursor-target" : "pointer-events-none"
             }`}
           >
-            <span>Browse all {formatRepositoryCount(allProjects.length)}</span>
+            <span>Browse all repositories</span>
           </DialogTrigger>
           <DialogBackdrop className="openrise-backdrop" />
           <DialogContent className="openrise-dialog" initialFocus="content">
