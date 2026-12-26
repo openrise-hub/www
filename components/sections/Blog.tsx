@@ -82,7 +82,7 @@ export default function Blog() {
                 >
                   Email address
                 </label>
-                <div className="flex items-stretch">
+                <div className="flex flex-col sm:flex-row items-stretch gap-2 sm:gap-0">
                   <input
                     ref={inputRef}
                     id="newsletter-email"
@@ -100,7 +100,7 @@ export default function Blog() {
                     placeholder="developer@domain.com…"
                     required
                     aria-invalid={errorMessage ? true : undefined}
-                    className="flex-1 min-w-0 min-h-11 px-3.5 py-2.5 text-base sm:text-sm bg-black/50 border border-white/20 border-r-0 text-foreground placeholder:text-[#8fa3af] focus-visible:outline-2 focus-visible:outline-lemon focus-visible:-outline-offset-2 transition-[border-color] duration-150"
+                    className="flex-1 min-w-0 min-h-11 px-3.5 py-2.5 text-base sm:text-sm bg-black/50 border border-white/20 sm:border-r-0 text-foreground placeholder:text-[#8fa3af] focus-visible:outline-2 focus-visible:outline-lemon focus-visible:-outline-offset-2 transition-[border-color] duration-150"
                   />
                   <button
                     type="submit"

@@ -76,4 +76,19 @@ describe("globals.css compositor performance", () => {
     const inactiveBeat = getRuleBody(".sing-beat:not(.is-active)");
     expect(inactiveBeat).toContain("0.32s");
   });
+
+  it("stacks mobile stages in vertical flow without overlapping cards or stray dots", () => {
+    const mobileIdx = css.indexOf("@media (max-width: 820px)");
+    expect(mobileIdx).toBeGreaterThan(-1);
+    const mobileBlock = css.slice(mobileIdx, css.indexOf(".openrise-backdrop", mobileIdx));
+
+    expect(mobileBlock).toContain("height: auto !important;");
+    expect(mobileBlock).toContain("position: relative;");
+    expect(mobileBlock).toContain(".sing-wordbox-frame");
+    expect(mobileBlock).toContain(".sing-tip");
+    expect(mobileBlock).toContain(".sing-node");
+    expect(mobileBlock).toContain(".sing-hub-wing");
+    expect(mobileBlock).toContain("transform: none !important;");
+    expect(mobileBlock).toContain("top: auto !important;");
+  });
 });
