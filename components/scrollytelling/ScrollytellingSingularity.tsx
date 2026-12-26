@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { View, PerspectiveCamera } from '@react-three/drei';
+import { useIsCompactViewport } from '@/lib/compactViewport';
 import { usePrefersReducedMotion } from '@/lib/reducedMotion';
 import { setViewVisible } from '@/lib/webglViewport';
 import { useWebGLStatus } from '@/components/ui/GlobalCanvas';
@@ -44,6 +45,7 @@ export default function ScrollytellingSingularity({
   const [activeStage, setActiveStage] = useState(0);
   const [isSingularityVisible, setIsSingularityVisible] = useState(true);
   const lenisRef = useRef<Lenis | null>(null);
+  const isCompact = useIsCompactViewport();
   const reducedMotion = usePrefersReducedMotion();
   const { available: webglAvailable } = useWebGLStatus();
 
@@ -59,6 +61,12 @@ export default function ScrollytellingSingularity({
   const hudBarRef = useRef<HTMLDivElement>(null);
 
   const scrollToStage = useCallback((stageIdx: number) => {
+    if (isCompact) {
+      const idMap = ['start', 'about', 'mission', 'constellation', 'community', 'channels'];
+      const el = document.getElementById(idMap[stageIdx] ?? 'start');
+      el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      return;
+    }
     if (!containerRef.current) return;
     const totalScroll = STAGES.length * window.innerHeight;
     const stageFraction = stageIdx === 0 ? 0 : (stageIdx + 0.35) / STAGES.length;
@@ -68,11 +76,23 @@ export default function ScrollytellingSingularity({
     } else {
       window.scrollTo({ top: targetY, behavior: 'auto' });
     }
-  }, []);
+  }, [isCompact, reducedMotion]);
 
   const navigateTo = useCallback((rawTarget: string) => {
     const target = rawTarget.replace('#', '').toLowerCase();
     if (!target) return;
+
+    if (isCompact) {
+      let id = target;
+      if (target === 'about' || target === 'pillars') id = 'about';
+      else if (target === 'projects' || target === 'constellation' || target === 'repositories') id = 'constellation';
+      else if (target === 'community') id = 'community';
+      else if (target === 'explore' || target === 'hub' || target === 'channels') id = 'channels';
+      else if (target === 'start' || target === 'core' || target === 'home') id = 'start';
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      return;
+    }
 
     if (target === 'about' || target === 'pillars') {
       scrollToStage(1);
@@ -94,7 +114,7 @@ export default function ScrollytellingSingularity({
         }
       }
     }
-  }, [scrollToStage]);
+  }, [isCompact, reducedMotion, scrollToStage]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -130,7 +150,7 @@ export default function ScrollytellingSingularity({
     let lenis: Lenis | null = null;
     let tickerUpdate: ((time: number) => void) | null = null;
 
-    if (!reducedMotion) {
+    if (!isCompact && !reducedMotion) {
       lenis = new Lenis({
         duration: 1.6,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -159,6 +179,25 @@ export default function ScrollytellingSingularity({
     const hashTimer = window.location.hash ? window.setTimeout(handleHash, 300) : null;
 
     const ctx = gsap.context(() => {
+      if (isCompact) {
+        scrollDataRef.current.activeStage = 0;
+        scrollDataRef.current.finaleDive = 0;
+        const heroEl = document.getElementById('start');
+        if (heroEl) {
+          ScrollTrigger.create({
+            trigger: heroEl,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+            onUpdate: (self) => {
+              scrollDataRef.current.progress = self.progress;
+              scrollDataRef.current.heroDissolve = self.progress;
+            },
+          });
+        }
+        return;
+      }
+
       const totalStages = STAGES.length;
 
       ScrollTrigger.create({
@@ -222,27 +261,29 @@ export default function ScrollytellingSingularity({
       window.removeEventListener('openrise-nav', handleCustomNav);
       window.removeEventListener('hashchange', handleHash);
     };
-  }, [navigateTo, reducedMotion]);
+  }, [isCompact, navigateTo, reducedMotion]);
 
   return (
     <div
       ref={containerRef}
       className="sing-root relative w-full"
-      style={{ height: `${(STAGES.length + 1) * 100}vh` }}
+      style={isCompact ? undefined : { height: `${(STAGES.length + 1) * 100}vh` }}
     >
       <div className="sing-sticky-frame">
-        <div className="absolute inset-0 z-0 pointer-events-none">
-          {webglAvailable && (
-            <View visible={isSingularityVisible} className="w-full h-full">
-              <PerspectiveCamera makeDefault position={[0, 0, 5]} fov={35} />
-              <LogoBlackHole scrollDataRef={scrollDataRef} />
-              <Hero3DHeadline scrollDataRef={scrollDataRef} />
-            </View>
-          )}
-        </div>
+        <div className="sing-canvas-layer">
+          <div className="absolute inset-0 z-0 pointer-events-none">
+            {webglAvailable && (
+              <View visible={isSingularityVisible} className="w-full h-full">
+                <PerspectiveCamera makeDefault position={[0, 0, 5]} fov={35} />
+                <LogoBlackHole scrollDataRef={scrollDataRef} />
+                <Hero3DHeadline scrollDataRef={scrollDataRef} />
+              </View>
+            )}
+          </div>
 
-        <div className="sing-vignette" />
-        <div className="sing-scanlines" />
+          <div className="sing-vignette" />
+          <div className="sing-scanlines" />
+        </div>
 
         <div className="sing-hud" aria-hidden="true">
           <div className="sing-hud-row">
@@ -280,6 +321,7 @@ export default function ScrollytellingSingularity({
 
         <div className="sing-beats">
           <div
+            id="start"
             className={`sing-beat sing-beat--hero ${
               activeStage === 0 ? 'is-active' : ''
             }`}
@@ -332,6 +374,7 @@ export default function ScrollytellingSingularity({
           </div>
 
           <div
+            id="about"
             className={`sing-beat ${
               activeStage === 1 ? 'is-active' : ''
             }`}
@@ -339,8 +382,8 @@ export default function ScrollytellingSingularity({
             <div className="sing-section-header">
               <h2 className="sing-h text-2xl md:text-3xl">Three Principles of Openrise</h2>
             </div>
-            <WordboxPillars isActive={activeStage === 1} />
-            <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2 text-center pointer-events-none z-20 px-4 w-full max-w-xl">
+            <WordboxPillars isActive={isCompact || activeStage === 1} />
+            <div className="sing-pillars-note">
               <p className="text-xs sm:text-sm font-mono text-[#b8c4cc]">
                 Every repository, RFC, and pull request is public on GitHub.
               </p>
@@ -348,6 +391,7 @@ export default function ScrollytellingSingularity({
           </div>
 
           <div
+            id="mission"
             className={`sing-beat sing-beat--split-left ${
               activeStage === 2 ? 'is-active' : ''
             }`}
@@ -373,6 +417,7 @@ export default function ScrollytellingSingularity({
           </div>
 
           <div
+            id="constellation"
             className={`sing-beat ${
               activeStage === 3 ? 'is-active' : ''
             }`}
@@ -383,11 +428,12 @@ export default function ScrollytellingSingularity({
             <ProjectConstellation
               featuredProjects={featuredProjects}
               allProjects={allProjects}
-              isActive={activeStage === 3}
+              isActive={isCompact || activeStage === 3}
             />
           </div>
 
           <div
+            id="community"
             className={`sing-beat sing-beat--split-right ${
               activeStage === 4 ? 'is-active' : ''
             }`}
@@ -424,6 +470,7 @@ export default function ScrollytellingSingularity({
           </div>
 
           <div
+            id="channels"
             className={`sing-beat ${
               activeStage === 5 ? 'is-active' : ''
             }`}
@@ -431,7 +478,7 @@ export default function ScrollytellingSingularity({
             <div className="sing-section-header">
               <h2 className="sing-h text-2xl md:text-3xl mb-1">Channels and Maintainers</h2>
             </div>
-            <EcosystemHub isActive={activeStage === 5} />
+            <EcosystemHub isActive={isCompact || activeStage === 5} />
           </div>
         </div>
       </div>

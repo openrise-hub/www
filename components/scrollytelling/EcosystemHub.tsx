@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { FileTextIcon, GithubIcon, LinkedinIcon, MailIcon } from '@/components/ui';
 import { siteConfig } from '@/lib';
+import { useIsCompactViewport } from '@/lib/compactViewport';
 import { usePrefersReducedMotion } from '@/lib/reducedMotion';
 
 interface HubCardData {
@@ -78,11 +79,13 @@ function canHoverFine(): boolean {
 function ChannelCard({
   item,
   isActive,
+  isCompact,
   reducedMotion,
   cardRef,
 }: {
   item: HubCardData;
   isActive: boolean;
+  isCompact: boolean;
   reducedMotion: boolean;
   cardRef: (el: HTMLAnchorElement | null) => void;
 }) {
@@ -90,12 +93,12 @@ function ChannelCard({
   const cachedRectRef = useRef<DOMRect | null>(null);
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (reducedMotion || !canHoverFine()) return;
+    if (isCompact || reducedMotion || !canHoverFine()) return;
     cachedRectRef.current = e.currentTarget.getBoundingClientRect();
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (reducedMotion || !canHoverFine()) return;
+    if (isCompact || reducedMotion || !canHoverFine()) return;
     const card = e.currentTarget;
     const rect = cachedRectRef.current;
     if (!rect || rect.width <= 0 || rect.height <= 0) return;
@@ -121,7 +124,7 @@ function ChannelCard({
 
   const handleMouseLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
     cachedRectRef.current = null;
-    if (reducedMotion) return;
+    if (isCompact || reducedMotion) return;
     gsap.to(e.currentTarget, {
       rotateX: 0,
       rotateY: 0,
@@ -165,6 +168,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
   const leftCardsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const rightCardsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const bottomCardRef = useRef<HTMLAnchorElement | null>(null);
+  const isCompact = useIsCompactViewport();
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -172,6 +176,11 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
     const rightEls = rightCardsRef.current.filter(Boolean) as HTMLAnchorElement[];
     const bottomEl = bottomCardRef.current;
     const allEls = [...leftEls, ...rightEls, ...(bottomEl ? [bottomEl] : [])];
+
+    if (isCompact) {
+      gsap.set(allEls, { clearProps: 'transform,opacity' });
+      return;
+    }
 
     if (reducedMotion) {
       gsap.set(allEls, {
@@ -263,7 +272,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
       tl.kill();
       floatTweens.forEach((tween) => tween.kill());
     };
-  }, [isActive, reducedMotion]);
+  }, [isActive, isCompact, reducedMotion]);
 
   return (
     <div ref={containerRef} className="sing-hub-wings">
@@ -273,6 +282,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
             key={item.id}
             item={item}
             isActive={isActive}
+            isCompact={isCompact}
             reducedMotion={reducedMotion}
             cardRef={(el) => {
               leftCardsRef.current[idx] = el;
@@ -287,6 +297,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
             key={item.id}
             item={item}
             isActive={isActive}
+            isCompact={isCompact}
             reducedMotion={reducedMotion}
             cardRef={(el) => {
               rightCardsRef.current[idx] = el;
@@ -299,6 +310,7 @@ export default function EcosystemHub({ isActive = false }: { isActive?: boolean 
         <ChannelCard
           item={BOTTOM_CARD}
           isActive={isActive}
+          isCompact={isCompact}
           reducedMotion={reducedMotion}
           cardRef={(el) => {
             bottomCardRef.current = el;
