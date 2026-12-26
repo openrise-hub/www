@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as THREE from "three";
@@ -94,5 +95,20 @@ describe("3D assets", () => {
       }
     });
     expect(triCounts).toEqual([3004, 552]);
+  });
+
+  it("ships branded Openrise favicon and app icons instead of the starter triangle", () => {
+    const ico = readFileSync(resolve(process.cwd(), "app/favicon.ico"));
+    expect(ico.readUInt16LE(0)).toBe(0);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(3);
+    const md5 = createHash("md5").update(ico).digest("hex");
+    expect(md5).not.toBe("c30c7d42707a47a3f4591831641e50dc");
+
+    const pngMagic = "89504e470d0a1a0a";
+    for (const relPath of ["app/icon.png", "app/apple-icon.png"]) {
+      const png = readFileSync(resolve(process.cwd(), relPath));
+      expect(png.subarray(0, 8).toString("hex"), relPath).toBe(pngMagic);
+    }
   });
 });
