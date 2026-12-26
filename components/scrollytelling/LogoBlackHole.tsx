@@ -94,56 +94,65 @@ export default function LogoBlackHole({ scrollDataRef }: LogoBlackHoleProps) {
 
     const stage = scrollDataRef?.current?.activeStage ?? 0;
     const finaleDive = scrollDataRef?.current?.finaleDive ?? 0;
+    const heroDissolve = scrollDataRef?.current?.heroDissolve ?? 0;
+    const isCompactViewport = state.size.width <= 820;
 
     let targetX = 0;
     let targetY = 0;
     let targetZ = 0;
     let targetScale = 1.0;
 
-    switch (stage) {
-      case 0:
-        targetX = 0;
-        targetY = 0.05;
-        targetZ = 0;
-        targetScale = 1.0;
-        break;
-      case 1:
-        targetX = 0;
-        targetY = 0;
-        targetZ = 0;
-        targetScale = 0.88;
-        break;
-      case 2:
-        targetX = 1.35;
-        targetY = 0;
-        targetZ = 0;
-        targetScale = 0.95;
-        break;
-      case 3:
-        targetX = 0;
-        targetY = 0;
-        targetZ = 0;
-        targetScale = 0.88;
-        break;
-      case 4:
-        targetX = -1.35;
-        targetY = 0;
-        targetZ = 0;
-        targetScale = 0.95;
-        break;
-      case 5:
-        targetX = 0;
-        targetY = 0;
-        targetZ = 0;
-        targetScale = 0.82;
-        break;
-      case 6:
-      default:
-        targetX = 0;
-        targetY = 0;
-        targetScale = 1.0 + finaleDive * 3.5;
-        targetZ = finaleDive * 3.6;
-        break;
+    if (isCompactViewport) {
+      targetX = 0;
+      targetY = 0;
+      targetZ = 0;
+      targetScale = heroDissolve > 0.5 ? 0.82 : 1.0;
+    } else {
+      switch (stage) {
+        case 0:
+          targetX = 0;
+          targetY = 0.05;
+          targetZ = 0;
+          targetScale = 1.0;
+          break;
+        case 1:
+          targetX = 0;
+          targetY = 0;
+          targetZ = 0;
+          targetScale = 0.88;
+          break;
+        case 2:
+          targetX = 1.35;
+          targetY = 0;
+          targetZ = 0;
+          targetScale = 0.95;
+          break;
+        case 3:
+          targetX = 0;
+          targetY = 0;
+          targetZ = 0;
+          targetScale = 0.88;
+          break;
+        case 4:
+          targetX = -1.35;
+          targetY = 0;
+          targetZ = 0;
+          targetScale = 0.95;
+          break;
+        case 5:
+          targetX = 0;
+          targetY = 0;
+          targetZ = 0;
+          targetScale = 0.82;
+          break;
+        case 6:
+        default:
+          targetX = 0;
+          targetY = 0;
+          targetScale = 1.0 + finaleDive * 3.5;
+          targetZ = finaleDive * 3.6;
+          break;
+      }
     }
 
     const lerpFactor = reducedMotion ? 1 : 0.08;

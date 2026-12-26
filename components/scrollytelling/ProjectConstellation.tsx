@@ -351,8 +351,7 @@ export default function ProjectConstellation({
             ref={(el) => {
               leftCardRefs.current[idx] = el;
             }}
-            className={`sing-card ${isActive ? "cursor-target" : "pointer-events-none"}`}
-            style={{ top: idx === 0 ? "35%" : "65%" }}
+            className={`sing-card ${idx === 0 ? "sing-card--top" : "sing-card--bottom"} ${isActive ? "cursor-target" : "pointer-events-none"}`}
           >
             <div className="sing-card-head">
               <span className="sing-card-ico shrink-0">
@@ -394,8 +393,7 @@ export default function ProjectConstellation({
             ref={(el) => {
               rightCardRefs.current[idx] = el;
             }}
-            className={`sing-card ${isActive ? "cursor-target" : "pointer-events-none"}`}
-            style={{ top: idx === 0 ? "35%" : "65%" }}
+            className={`sing-card ${idx === 0 ? "sing-card--top" : "sing-card--bottom"} ${isActive ? "cursor-target" : "pointer-events-none"}`}
           >
             <div className="sing-card-head">
               <span className="sing-card-ico shrink-0">

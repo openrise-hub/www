@@ -44,7 +44,7 @@ export default function Contact() {
   return (
     <section id="contact" className="py-24 px-6 relative border-t border-white/10">
       <div className="max-w-6xl mx-auto">
-        <div className="relative overflow-hidden rounded-none p-8 md:p-14 border border-white/16 mb-12">
+        <div className="relative overflow-hidden rounded-none p-6 sm:p-8 md:p-14 border border-white/16 mb-12">
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(45,45,43,0.9)] to-[rgba(28,28,27,0.96)]" />
           <div className="relative flex flex-col lg:flex-row items-center justify-between gap-10">
             <div className="max-w-2xl relative z-10">
@@ -61,14 +61,14 @@ export default function Contact() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => captureEvent("contact_github_clicked")}
-                  className="sing-cta sing-cta--primary cursor-target"
+                  className="sing-cta sing-cta--primary w-full sm:w-auto cursor-target"
                 >
                   <GithubIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Open GitHub organization</span>
                 </a>
                 <a
                   href={siteConfig.links.mailto}
-                  className="sing-cta sing-cta--ghost cursor-target"
+                  className="sing-cta sing-cta--ghost w-full sm:w-auto cursor-target"
                 >
                   <MailIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Email {siteConfig.email}</span>
