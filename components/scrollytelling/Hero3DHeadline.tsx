@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { loadHelvetikerFont } from "@/lib/fontCache";
+import { useIsCompactViewport } from "@/lib/compactViewport";
 import { usePrefersReducedMotion } from "@/lib/reducedMotion";
 import {
   getSceneReadinessSnapshot,
@@ -19,7 +20,22 @@ import {
   updateDissolveMesh,
   type DissolveMaterial,
 } from "./heroDissolveGeometry";
+import {
+  HERO_VERTICAL_OPTICAL_OFFSET,
+  computeCompactHeadlineScrollState,
+  computeHeadlineFrustum,
+  computeHeadlineWorldY,
+} from "./heroHeadlineLayout";
 import type { ScrollData } from "./LogoBlackHole";
+
+interface HeadlineLayoutMetrics {
+  baseSlotCenterDocY: number;
+  slotHeight: number;
+  viewHeight: number;
+  frustumH: number;
+  finalScale: number;
+  hasSlot: boolean;
+}
 
 interface AnimatedTextMesh extends THREE.Mesh<THREE.BufferGeometry, DissolveMaterial> {
   animationDuration: number;
@@ -46,8 +62,17 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
   const groupRef = useRef<THREE.Group>(null);
   const meshesRef = useRef<AnimatedTextMesh[]>([]);
   const frameCountRef = useRef(0);
+  const layoutRef = useRef<HeadlineLayoutMetrics>({
+    baseSlotCenterDocY: 0,
+    slotHeight: 0,
+    viewHeight: 1,
+    frustumH: 1,
+    finalScale: 1,
+    hasSlot: false,
+  });
   const [font, setFont] = useState<Font | null>(null);
   const { size } = useThree();
+  const isCompact = useIsCompactViewport();
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -166,31 +191,66 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
     if (!group || size.height <= 0) return;
 
     const slotEl = document.getElementById("hero-3d-slot");
-    const dist = 4.5;
-    const frustumH = 2 * Math.tan(((35 * Math.PI) / 180) / 2) * dist;
-    const frustumW = frustumH * (size.width / size.height);
+    const { frustumW, frustumH } = computeHeadlineFrustum(size.width, size.height);
+    const viewHeight = size.height;
 
-    let posY = 0.02;
     const targetWidth3D = frustumW * (size.width < 768 ? 0.88 : 0.62);
     const scaleByWidth = targetWidth3D / 2.5;
     let finalScale = scaleByWidth;
 
     if (slotEl) {
       const rect = slotEl.getBoundingClientRect();
-      const viewportH = window.innerHeight || size.height;
-      const screenCenterY = viewportH / 2;
-      const slotCenterY = rect.top + rect.height / 2;
-      const offsetPixelsY = -(slotCenterY - screenCenterY);
-      posY = (offsetPixelsY / viewportH) * frustumH;
-
-      const slotH3D = (rect.height / viewportH) * frustumH;
+      const slotH3D = (rect.height / viewHeight) * frustumH;
       const scaleByHeight = (slotH3D * 0.78) / 0.42;
       finalScale = Math.min(scaleByWidth, scaleByHeight);
+
+      const canvasLayerEl = slotEl
+        .closest(".sing-sticky-frame")
+        ?.querySelector(".sing-canvas-layer");
+      const canvasTop = canvasLayerEl ? canvasLayerEl.getBoundingClientRect().top : 0;
+      const baseSlotCenterDocY = rect.top + window.scrollY + rect.height / 2;
+
+      layoutRef.current = {
+        baseSlotCenterDocY,
+        slotHeight: rect.height,
+        viewHeight,
+        frustumH,
+        finalScale,
+        hasSlot: true,
+      };
+
+      if (isCompact) {
+        const compactState = computeCompactHeadlineScrollState({
+          baseSlotCenterDocY,
+          slotHeight: rect.height,
+          scrollY: window.scrollY,
+          viewHeight,
+          frustumH,
+          scale: finalScale,
+        });
+        group.position.set(0, compactState.posY, 0.5);
+        group.scale.setScalar(finalScale);
+        group.visible = compactState.visible;
+      } else {
+        const slotCenterY = rect.top - canvasTop + rect.height / 2;
+        const posY = computeHeadlineWorldY(slotCenterY, viewHeight, frustumH, finalScale);
+        group.position.set(0, posY, 0.5);
+        group.scale.setScalar(finalScale);
+      }
+      return;
     }
 
-    group.position.set(0, posY - 0.056 * finalScale, 0.5);
+    layoutRef.current = {
+      baseSlotCenterDocY: 0,
+      slotHeight: 0,
+      viewHeight,
+      frustumH,
+      finalScale,
+      hasSlot: false,
+    };
+    group.position.set(0, 0.02 - HERO_VERTICAL_OPTICAL_OFFSET * finalScale, 0.5);
     group.scale.setScalar(finalScale);
-  }, [size]);
+  }, [size, isCompact]);
 
   useEffect(() => {
     syncWithSlot();
@@ -200,10 +260,23 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncWithSlot) : null;
     if (observer && slotEl) {
       observer.observe(slotEl);
+      if (slotEl.parentElement) {
+        observer.observe(slotEl.parentElement);
+      }
+    }
+
+    let cancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) {
+          syncWithSlot();
+        }
+      });
     }
 
     window.addEventListener("resize", syncWithSlot, { passive: true });
     return () => {
+      cancelled = true;
       observer?.disconnect();
       window.removeEventListener("resize", syncWithSlot);
     };
@@ -219,6 +292,38 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
       if (frameCountRef.current >= 2) {
         markFirstFrameReady();
       }
+    }
+
+    if (isCompact) {
+      const group = groupRef.current;
+      const layout = layoutRef.current;
+      if (layout.hasSlot) {
+        const compactState = computeCompactHeadlineScrollState({
+          baseSlotCenterDocY: layout.baseSlotCenterDocY,
+          slotHeight: layout.slotHeight,
+          scrollY: window.scrollY,
+          viewHeight: layout.viewHeight,
+          frustumH: layout.frustumH,
+          scale: layout.finalScale,
+        });
+        if (group) {
+          group.position.y = compactState.posY;
+          group.visible = compactState.visible;
+        }
+        if (compactState.visible) {
+          for (const mesh of meshes) {
+            updateDissolveMesh(mesh, mesh.animationDuration, 0, compactState.opacity);
+          }
+        }
+      } else {
+        if (group) {
+          group.visible = true;
+        }
+        for (const mesh of meshes) {
+          updateDissolveMesh(mesh, mesh.animationDuration, 0, 1);
+        }
+      }
+      return;
     }
 
     const rawDissolve = scrollDataRef?.current?.heroDissolve ?? 0;
