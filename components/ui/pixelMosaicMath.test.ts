@@ -3,7 +3,10 @@ import {
   BAYER_4X4,
   DISSOLVE_RIM_WIDTH,
   DISSOLVE_SWEEP_SCALE,
+  MOSAIC_RIM_RGBA,
+  applyMosaicDissolveStep,
   buildSortedCellThresholds,
+  buildStaticMosaicPixels,
   computeCellDissolveState,
   findThresholdIndex,
   generateRosetteCircles,
@@ -125,6 +128,98 @@ describe("pixelMosaicMath", () => {
         }
       }
       expect(matchesAll, `progress=${progress}`).toBe(true);
+    }
+  });
+
+  it("builds deterministic opaque RGBA mosaic pixels with distinct band colors", () => {
+    const cols = 16;
+    const rows = 20;
+    const pixelsA = buildStaticMosaicPixels(cols, rows);
+    const pixelsB = buildStaticMosaicPixels(cols, rows);
+
+    expect(pixelsA).toBeInstanceOf(Uint8ClampedArray);
+    expect(pixelsA.length).toBe(cols * rows * 4);
+    expect(pixelsA).toEqual(pixelsB);
+
+    for (let i = 3; i < pixelsA.length; i += 4) {
+      expect(pixelsA[i]).toBe(255);
+    }
+
+    let charcoalCount = 0;
+    let bandCount = 0;
+    for (let r = 0; r < rows; r++) {
+      const inBand = (r + 0.5) / rows >= 0.56 && (r + 0.5) / rows <= 0.8;
+      for (let c = 0; c < cols; c++) {
+        const offset = (r * cols + c) * 4;
+        const red = pixelsA[offset];
+        const green = pixelsA[offset + 1];
+        const blue = pixelsA[offset + 2];
+        if (inBand) {
+          bandCount++;
+          expect(blue >= red || (red > 90 && green > 90)).toBe(true);
+        } else {
+          charcoalCount++;
+          expect(blue <= red || (red < 70 && green < 70)).toBe(true);
+        }
+      }
+    }
+
+    expect(charcoalCount).toBeGreaterThan(0);
+    expect(bandCount).toBeGreaterThan(0);
+  });
+
+  it("applies incremental dissolve steps and rewinds cleanly from basePixels", () => {
+    const cols = 10;
+    const rows = 8;
+    const total = cols * rows;
+    const basePixels = buildStaticMosaicPixels(cols, rows);
+    const pixels = new Uint8ClampedArray(basePixels);
+    const sorted = buildSortedCellThresholds(cols, rows);
+
+    const noChange = applyMosaicDissolveStep(pixels, basePixels, sorted, 0, 0, 0, 0);
+    expect(noChange).toBe(false);
+    expect(pixels).toEqual(basePixels);
+
+    const changed = applyMosaicDissolveStep(pixels, basePixels, sorted, 0, 0, 10, 18);
+    expect(changed).toBe(true);
+
+    for (let i = 0; i < total; i++) {
+      const off = sorted.cellIndices[i] * 4;
+      if (i < 10) {
+        expect(pixels[off]).toBe(0);
+        expect(pixels[off + 1]).toBe(0);
+        expect(pixels[off + 2]).toBe(0);
+        expect(pixels[off + 3]).toBe(0);
+      } else if (i < 18) {
+        expect(pixels[off]).toBe(MOSAIC_RIM_RGBA[0]);
+        expect(pixels[off + 1]).toBe(MOSAIC_RIM_RGBA[1]);
+        expect(pixels[off + 2]).toBe(MOSAIC_RIM_RGBA[2]);
+        expect(pixels[off + 3]).toBe(MOSAIC_RIM_RGBA[3]);
+      } else {
+        expect(pixels[off]).toBe(basePixels[off]);
+        expect(pixels[off + 1]).toBe(basePixels[off + 1]);
+        expect(pixels[off + 2]).toBe(basePixels[off + 2]);
+        expect(pixels[off + 3]).toBe(255);
+      }
+    }
+
+    const rewound = applyMosaicDissolveStep(pixels, basePixels, sorted, 10, 18, 2, 5);
+    expect(rewound).toBe(true);
+    for (let i = 0; i < total; i++) {
+      const off = sorted.cellIndices[i] * 4;
+      if (i < 2) {
+        expect(pixels[off + 3]).toBe(0);
+      } else if (i < 5) {
+        expect(pixels[off]).toBe(MOSAIC_RIM_RGBA[0]);
+        expect(pixels[off + 1]).toBe(MOSAIC_RIM_RGBA[1]);
+        expect(pixels[off + 2]).toBe(MOSAIC_RIM_RGBA[2]);
+        expect(pixels[off + 3]).toBe(255);
+      } else {
+        expect(pixels[off]).toBe(basePixels[off]);
+        expect(pixels[off + 1]).toBe(basePixels[off + 1]);
+        expect(pixels[off + 2]).toBe(basePixels[off + 2]);
+        expect(pixels[off + 3]).toBe(255);
+      }
     }
   });
 });
