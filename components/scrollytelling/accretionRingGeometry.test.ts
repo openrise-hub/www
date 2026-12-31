@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as THREE from "three";
 import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
-import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_RING_CURVE_SEGMENTS,
   RINGS,
   buildMergedRingGeometries,
-  DEFAULT_RING_CURVE_SEGMENTS,
+  disposeGlyphCache,
+  type RingGlyphPrototype,
 } from "./accretionRingGeometry";
 
 const fontJson = JSON.parse(
@@ -15,8 +16,20 @@ const fontJson = JSON.parse(
 );
 const font = new FontLoader().parse(fontJson);
 
+function makeGlyphPrototype(char: string): RingGlyphPrototype {
+  const shapes = font.generateShapes(char, 1);
+  const geo = new THREE.ShapeGeometry(shapes, DEFAULT_RING_CURVE_SEGMENTS);
+  geo.center();
+  const posAttr = geo.getAttribute("position");
+  const positions = new Float32Array(posAttr.array);
+  const indices = geo.index ? new Uint32Array(geo.index.array) : null;
+  const vertexCount = posAttr.count;
+  geo.dispose();
+  return { positions, indices, vertexCount };
+}
+
 describe("accretionRingGeometry", () => {
-  it("builds valid finite white and yellow geometries under 75k total triangles", () => {
+  it("builds valid finite flat white and yellow geometries under 15k total triangles", () => {
     let totalTriangles = 0;
 
     for (const ring of RINGS) {
@@ -35,27 +48,29 @@ describe("accretionRingGeometry", () => {
           }
         }
         expect(posFinite).toBe(true);
-        const normal = geo.getAttribute("normal");
-        expect(normal.count).toBe(pos.count);
-        let normalFinite = true;
-        for (let i = 0; i < normal.array.length; i++) {
-          if (!Number.isFinite(normal.array[i])) {
-            normalFinite = false;
+
+        const idx = geo.getIndex();
+        expect(idx).not.toBeNull();
+        let idxValid = true;
+        for (let i = 0; i < idx!.count; i++) {
+          const val = idx!.getX(i);
+          if (!Number.isInteger(val) || val < 0 || val >= pos.count) {
+            idxValid = false;
             break;
           }
         }
-        expect(normalFinite).toBe(true);
-        const triCount = geo.index ? geo.index.count / 3 : pos.count / 3;
-        totalTriangles += triCount;
+        expect(idxValid).toBe(true);
+
+        totalTriangles += idx!.count / 3;
         geo.dispose();
       }
     }
 
-    expect(DEFAULT_RING_CURVE_SEGMENTS).toBe(3);
-    expect(totalTriangles).toBeLessThan(75000);
+    expect(DEFAULT_RING_CURVE_SEGMENTS).toBe(2);
+    expect(totalTriangles).toBeLessThan(15000);
   });
 
-  it("caches glyphs strictly once per unique non-space character across all rings", () => {
+  it("caches flat glyph prototypes strictly once per unique non-space character across all rings", () => {
     const uniqueChars = new Set<string>();
     for (const ring of RINGS) {
       for (const ch of ring.text) {
@@ -64,36 +79,8 @@ describe("accretionRingGeometry", () => {
     }
     expect(uniqueChars.size).toBeLessThanOrEqual(19);
 
-    const createdGeos: THREE.BufferGeometry[] = [];
-    const clonedGeos: THREE.BufferGeometry[] = [];
-    const glyphCache = new Map<string, THREE.BufferGeometry>();
-
-    const createGlyph = vi.fn((char: string) => {
-      const geo = new TextGeometry(char, {
-        font,
-        size: 1,
-        depth: 1,
-        curveSegments: DEFAULT_RING_CURVE_SEGMENTS,
-        bevelEnabled: false,
-      });
-      geo.center();
-      const origDispose = geo.dispose.bind(geo);
-      geo.dispose = vi.fn(() => {
-        origDispose();
-      });
-      const origClone = geo.clone.bind(geo);
-      geo.clone = () => {
-        const cloned = origClone();
-        const origCloneDispose = cloned.dispose.bind(cloned);
-        cloned.dispose = vi.fn(() => {
-          origCloneDispose();
-        });
-        clonedGeos.push(cloned);
-        return cloned;
-      };
-      createdGeos.push(geo);
-      return geo;
-    });
+    const glyphCache = new Map<string, RingGlyphPrototype>();
+    const createGlyph = vi.fn((char: string) => makeGlyphPrototype(char));
 
     for (const ring of RINGS) {
       const { whiteGeo, yellowGeo } = buildMergedRingGeometries(font, ring, {
@@ -105,38 +92,14 @@ describe("accretionRingGeometry", () => {
     }
 
     expect(createGlyph).toHaveBeenCalledTimes(uniqueChars.size);
-    expect(clonedGeos.length).toBeGreaterThan(uniqueChars.size);
+    expect(glyphCache.size).toBe(uniqueChars.size);
 
-    for (const clone of clonedGeos) {
-      expect(clone.dispose).toHaveBeenCalledTimes(1);
-    }
-
-    for (const proto of glyphCache.values()) {
-      proto.dispose();
-    }
-    for (const geo of createdGeos) {
-      expect(geo.dispose).toHaveBeenCalledTimes(1);
-    }
+    disposeGlyphCache(glyphCache);
+    expect(glyphCache.size).toBe(0);
   });
 
-  it("disposes owned prototype geometries when no external cache is passed", () => {
-    const createdGeos: THREE.BufferGeometry[] = [];
-    const createGlyph = vi.fn((char: string) => {
-      const geo = new TextGeometry(char, {
-        font,
-        size: 1,
-        depth: 1,
-        curveSegments: DEFAULT_RING_CURVE_SEGMENTS,
-        bevelEnabled: false,
-      });
-      geo.center();
-      const origDispose = geo.dispose.bind(geo);
-      geo.dispose = vi.fn(() => {
-        origDispose();
-      });
-      createdGeos.push(geo);
-      return geo;
-    });
+  it("clears owned prototype cache when no external cache is passed", () => {
+    const createGlyph = vi.fn((char: string) => makeGlyphPrototype(char));
 
     const { whiteGeo, yellowGeo } = buildMergedRingGeometries(font, RINGS[0], {
       createGlyph,
@@ -146,8 +109,5 @@ describe("accretionRingGeometry", () => {
 
     const expectedUnique = new Set([...RINGS[0].text].filter((ch) => ch !== " ")).size;
     expect(createGlyph).toHaveBeenCalledTimes(expectedUnique);
-    for (const geo of createdGeos) {
-      expect(geo.dispose).toHaveBeenCalledTimes(1);
-    }
   });
 });

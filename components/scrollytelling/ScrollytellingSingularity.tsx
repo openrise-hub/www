@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { View, PerspectiveCamera } from '@react-three/drei';
 import { useIsCompactViewport } from '@/lib/compactViewport';
+import { prefetchHelvetikerFont } from '@/lib/fontCache';
 import { usePrefersReducedMotion } from '@/lib/reducedMotion';
 import { setViewVisible } from '@/lib/webglViewport';
 import { useWebGLStatus } from '@/components/ui/GlobalCanvas';
@@ -20,6 +21,7 @@ import type { OpenriseProject } from '@/lib/projects';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
+  prefetchHelvetikerFont();
 }
 
 const STAGES = [

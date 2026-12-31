@@ -22,3 +22,8 @@ export function loadHelvetikerFont(): Promise<Font> {
 
   return cachedFontPromise;
 }
+
+export function prefetchHelvetikerFont(): void {
+  if (typeof window === "undefined") return;
+  loadHelvetikerFont().catch(() => {});
+}

@@ -62,6 +62,8 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
   const groupRef = useRef<THREE.Group>(null);
   const meshesRef = useRef<AnimatedTextMesh[]>([]);
   const frameCountRef = useRef(0);
+  const lastCompactScrollRef = useRef(Number.NaN);
+  const lastDesktopDissolveRef = useRef(Number.NaN);
   const layoutRef = useRef<HeadlineLayoutMetrics>({
     baseSlotCenterDocY: 0,
     slotHeight: 0,
@@ -106,7 +108,7 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
       font,
       size: fontSize,
       depth,
-      curveSegments: 8,
+      curveSegments: 4,
       bevelEnabled: false,
     });
     line1Geo.computeBoundingBox();
@@ -124,7 +126,7 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
       font,
       size: fontSize,
       depth,
-      curveSegments: 8,
+      curveSegments: 4,
       bevelEnabled: false,
     });
     accentGeo.computeBoundingBox();
@@ -136,7 +138,7 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
       font,
       size: fontSize,
       depth,
-      curveSegments: 8,
+      curveSegments: 4,
       bevelEnabled: false,
     });
     openSourceGeo.computeBoundingBox();
@@ -174,6 +176,8 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
     group.add(underlineMesh);
 
     meshesRef.current = textMeshes;
+    lastCompactScrollRef.current = Number.NaN;
+    lastDesktopDissolveRef.current = Number.NaN;
     markHeadlineReady();
 
     return () => {
@@ -189,6 +193,9 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
   const syncWithSlot = useCallback(() => {
     const group = groupRef.current;
     if (!group || size.height <= 0) return;
+
+    lastCompactScrollRef.current = Number.NaN;
+    lastDesktopDissolveRef.current = Number.NaN;
 
     const slotEl = document.getElementById("hero-3d-slot");
     const { frustumW, frustumH } = computeHeadlineFrustum(size.width, size.height);
@@ -298,10 +305,15 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
       const group = groupRef.current;
       const layout = layoutRef.current;
       if (layout.hasSlot) {
+        const scrollY = window.scrollY;
+        if (scrollY === lastCompactScrollRef.current) return;
+        lastCompactScrollRef.current = scrollY;
+        lastDesktopDissolveRef.current = Number.NaN;
+
         const compactState = computeCompactHeadlineScrollState({
           baseSlotCenterDocY: layout.baseSlotCenterDocY,
           slotHeight: layout.slotHeight,
-          scrollY: window.scrollY,
+          scrollY,
           viewHeight: layout.viewHeight,
           frustumH: layout.frustumH,
           scale: layout.finalScale,
@@ -316,6 +328,9 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
           }
         }
       } else {
+        if (lastCompactScrollRef.current === -1) return;
+        lastCompactScrollRef.current = -1;
+        lastDesktopDissolveRef.current = Number.NaN;
         if (group) {
           group.visible = true;
         }
@@ -330,6 +345,10 @@ export default function Hero3DHeadline({ scrollDataRef }: Hero3DHeadlineProps) {
     const dissolve = Number.isFinite(rawDissolve)
       ? Math.min(1, Math.max(0, rawDissolve))
       : 0;
+
+    if (Math.abs(dissolve - lastDesktopDissolveRef.current) <= 0.0001) return;
+    lastDesktopDissolveRef.current = dissolve;
+    lastCompactScrollRef.current = Number.NaN;
 
     if (groupRef.current) {
       groupRef.current.visible = dissolve < 1.0;
