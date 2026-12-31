@@ -12,6 +12,7 @@ import {
   buildMergedRingGeometries,
   disposeGlyphCache,
   type RingData,
+  type RingGlyphPrototype,
 } from "./accretionRingGeometry";
 import type { ScrollData } from "./LogoBlackHole";
 
@@ -25,14 +26,14 @@ function SingleRing({
 }: {
   font: Font;
   data: RingData;
-  glyphCacheRef: React.MutableRefObject<Map<string, THREE.BufferGeometry>>;
+  glyphCacheRef: React.MutableRefObject<Map<string, RingGlyphPrototype>>;
   scrollDataRef?: React.MutableRefObject<ScrollData>;
   reducedMotion: boolean;
   onReady: (radius: number) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const whiteMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
-  const yellowMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const whiteMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const yellowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const lastFactorRef = useRef(-1);
 
   useEffect(() => {
@@ -44,17 +45,14 @@ function SingleRing({
     });
 
     const createdMeshes: THREE.Mesh[] = [];
-    const createdMats: THREE.MeshStandardMaterial[] = [];
+    const createdMats: THREE.MeshBasicMaterial[] = [];
 
     if (whiteGeo) {
-      const whiteMat = new THREE.MeshStandardMaterial({
+      const whiteMat = new THREE.MeshBasicMaterial({
         color: "#fcf7f8",
-        metalness: 0.75,
-        roughness: 0.25,
-        emissive: "#fcf7f8",
-        emissiveIntensity: 0.07,
         transparent: true,
         opacity: 0.3,
+        depthWrite: false,
       });
       whiteMatRef.current = whiteMat;
       createdMats.push(whiteMat);
@@ -64,14 +62,11 @@ function SingleRing({
     }
 
     if (yellowGeo) {
-      const yellowMat = new THREE.MeshStandardMaterial({
+      const yellowMat = new THREE.MeshBasicMaterial({
         color: "#f9e900",
-        metalness: 0.75,
-        roughness: 0.25,
-        emissive: "#f9e900",
-        emissiveIntensity: 0.11,
         transparent: true,
         opacity: 0.32,
+        depthWrite: false,
       });
       yellowMatRef.current = yellowMat;
       createdMats.push(yellowMat);
@@ -115,11 +110,9 @@ function SingleRing({
 
     if (whiteMatRef.current) {
       whiteMatRef.current.opacity = 0.92 * factor;
-      whiteMatRef.current.emissiveIntensity = 0.22 * factor;
     }
     if (yellowMatRef.current) {
       yellowMatRef.current.opacity = 0.95 * factor;
-      yellowMatRef.current.emissiveIntensity = 0.35 * factor;
     }
   });
 
@@ -133,7 +126,7 @@ interface AccretionRingsProps {
 export default function AccretionRings({ scrollDataRef }: AccretionRingsProps) {
   const [font, setFont] = useState<Font | null>(null);
   const readyRingsRef = useRef<Set<number>>(new Set());
-  const glyphCacheRef = useRef<Map<string, THREE.BufferGeometry>>(new Map());
+  const glyphCacheRef = useRef<Map<string, RingGlyphPrototype>>(new Map());
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {

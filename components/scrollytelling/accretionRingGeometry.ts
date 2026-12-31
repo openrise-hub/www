@@ -1,7 +1,5 @@
 import * as THREE from "three";
 import { Font } from "three/examples/jsm/loaders/FontLoader.js";
-import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export interface RingData {
   text: string;
@@ -12,7 +10,13 @@ export interface RingData {
   direction: number;
 }
 
-export const DEFAULT_RING_CURVE_SEGMENTS = 3;
+export interface RingGlyphPrototype {
+  positions: Float32Array;
+  indices: Uint32Array | null;
+  vertexCount: number;
+}
+
+export const DEFAULT_RING_CURVE_SEGMENTS = 2;
 
 export const RINGS: RingData[] = [
   {
@@ -43,13 +47,77 @@ export const RINGS: RingData[] = [
 
 export interface BuildRingOptions {
   curveSegments?: number;
-  glyphCache?: Map<string, THREE.BufferGeometry>;
-  createGlyph?: (char: string) => THREE.BufferGeometry;
+  glyphCache?: Map<string, RingGlyphPrototype>;
+  createGlyph?: (char: string) => RingGlyphPrototype;
 }
 
-export function disposeGlyphCache(cache: Map<string, THREE.BufferGeometry>): void {
-  cache.forEach((geo) => geo.dispose());
+interface PlacedGlyph {
+  proto: RingGlyphPrototype;
+  angle: number;
+}
+
+export function disposeGlyphCache(cache: Map<string, RingGlyphPrototype>): void {
   cache.clear();
+}
+
+function buildRingColorGeometry(
+  items: PlacedGlyph[],
+  totalVertices: number,
+  totalIndices: number,
+  fontSize: number,
+  radius: number
+): THREE.BufferGeometry | null {
+  if (items.length === 0 || totalVertices === 0 || totalIndices === 0) {
+    return null;
+  }
+
+  const positions = new Float32Array(totalVertices * 3);
+  const indices =
+    totalVertices <= 65535
+      ? new Uint16Array(totalIndices)
+      : new Uint32Array(totalIndices);
+
+  let vertexOffset = 0;
+  let indexOffset = 0;
+
+  for (let i = 0; i < items.length; i++) {
+    const { proto, angle } = items[i];
+    const rotation = angle + Math.PI / 2;
+    const cosR = Math.cos(rotation) * fontSize;
+    const sinR = Math.sin(rotation) * fontSize;
+    const tx = Math.cos(angle) * radius;
+    const ty = Math.sin(angle) * radius;
+    const src = proto.positions;
+    const vc = proto.vertexCount;
+
+    for (let v = 0; v < vc; v++) {
+      const srcIdx = v * 3;
+      const sx = src[srcIdx];
+      const sy = src[srcIdx + 1];
+      const dstIdx = (vertexOffset + v) * 3;
+      positions[dstIdx] = sx * cosR - sy * sinR + tx;
+      positions[dstIdx + 1] = sx * sinR + sy * cosR + ty;
+      positions[dstIdx + 2] = 0;
+    }
+
+    if (proto.indices) {
+      const protoIndices = proto.indices;
+      for (let k = 0; k < protoIndices.length; k++) {
+        indices[indexOffset++] = protoIndices[k] + vertexOffset;
+      }
+    } else {
+      for (let v = 0; v < vc; v++) {
+        indices[indexOffset++] = vertexOffset + v;
+      }
+    }
+
+    vertexOffset += vc;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  return geometry;
 }
 
 export function buildMergedRingGeometries(
@@ -57,22 +125,22 @@ export function buildMergedRingGeometries(
   data: RingData,
   options: BuildRingOptions = {}
 ): { whiteGeo: THREE.BufferGeometry | null; yellowGeo: THREE.BufferGeometry | null } {
-  const { text, radius, fontSize, depth } = data;
+  const { text, radius, fontSize } = data;
   const curveSegments = options.curveSegments ?? DEFAULT_RING_CURVE_SEGMENTS;
   const ownsCache = !options.glyphCache;
-  const glyphCache = options.glyphCache ?? new Map<string, THREE.BufferGeometry>();
+  const glyphCache = options.glyphCache ?? new Map<string, RingGlyphPrototype>();
   const createGlyph =
     options.createGlyph ??
-    ((char: string) => {
-      const proto = new TextGeometry(char, {
-        font,
-        size: 1,
-        depth: 1,
-        curveSegments,
-        bevelEnabled: false,
-      });
-      proto.center();
-      return proto;
+    ((char: string): RingGlyphPrototype => {
+      const shapes = font.generateShapes(char, 1);
+      const protoGeo = new THREE.ShapeGeometry(shapes, curveSegments);
+      protoGeo.center();
+      const posAttr = protoGeo.getAttribute("position");
+      const positions = new Float32Array(posAttr.array);
+      const indices = protoGeo.index ? new Uint32Array(protoGeo.index.array) : null;
+      const vertexCount = posAttr.count;
+      protoGeo.dispose();
+      return { positions, indices, vertexCount };
     });
 
   const fullText = `${text.trim()} `;
@@ -82,8 +150,12 @@ export function buildMergedRingGeometries(
   const repeats = Math.max(1, Math.floor(totalChars / fullText.length));
   const totalCount = repeats * fullText.length;
 
-  const whiteGeos: THREE.BufferGeometry[] = [];
-  const yellowGeos: THREE.BufferGeometry[] = [];
+  const whiteItems: PlacedGlyph[] = [];
+  const yellowItems: PlacedGlyph[] = [];
+  let whiteVertices = 0;
+  let whiteIndices = 0;
+  let yellowVertices = 0;
+  let yellowIndices = 0;
 
   for (let i = 0; i < totalCount; i++) {
     const char = fullText[i % fullText.length];
@@ -98,24 +170,33 @@ export function buildMergedRingGeometries(
     const angle = (i / totalCount) * Math.PI * 2;
     const repeatIdx = Math.floor(i / fullText.length);
     const isYellow = repeatIdx % 2 === 1;
-
-    const charGeo = proto.clone();
-    charGeo.scale(fontSize, fontSize, depth);
-    charGeo.rotateZ(angle + Math.PI / 2);
-    charGeo.translate(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
+    const idxCount = proto.indices ? proto.indices.length : proto.vertexCount;
 
     if (isYellow) {
-      yellowGeos.push(charGeo);
+      yellowItems.push({ proto, angle });
+      yellowVertices += proto.vertexCount;
+      yellowIndices += idxCount;
     } else {
-      whiteGeos.push(charGeo);
+      whiteItems.push({ proto, angle });
+      whiteVertices += proto.vertexCount;
+      whiteIndices += idxCount;
     }
   }
 
-  const whiteGeo = whiteGeos.length > 0 ? mergeGeometries(whiteGeos) : null;
-  const yellowGeo = yellowGeos.length > 0 ? mergeGeometries(yellowGeos) : null;
-
-  whiteGeos.forEach((geo) => geo.dispose());
-  yellowGeos.forEach((geo) => geo.dispose());
+  const whiteGeo = buildRingColorGeometry(
+    whiteItems,
+    whiteVertices,
+    whiteIndices,
+    fontSize,
+    radius
+  );
+  const yellowGeo = buildRingColorGeometry(
+    yellowItems,
+    yellowVertices,
+    yellowIndices,
+    fontSize,
+    radius
+  );
 
   if (ownsCache) {
     disposeGlyphCache(glyphCache);
