@@ -5,7 +5,9 @@ import { gsap } from "gsap";
 import {
   computeCornerTargets,
   computeRestingCornerOffsets,
+  isTargetBlockedByInert,
   lerpCornerOffsets,
+  shouldPromoteCursorForToggle,
   type CursorPoint,
 } from "./targetCursorMath";
 
@@ -299,9 +301,37 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
       target.addEventListener("mouseleave", leaveHandler);
     };
 
+    const promoteToTopLayer = () => {
+      if (typeof cursor.showPopover !== "function" || !cursor.isConnected) return;
+      try {
+        if (cursor.matches(":popover-open")) {
+          cursor.hidePopover();
+        }
+        cursor.showPopover();
+      } catch {
+      }
+    };
+
+    promoteToTopLayer();
+
+    let promoteQueued = false;
+    const handleTopLayerToggle = (e: Event) => {
+      if (!shouldPromoteCursorForToggle(e, cursor)) return;
+      if (isTargetBlockedByInert(activeTarget)) {
+        currentLeaveHandler?.();
+      }
+      if (promoteQueued) return;
+      promoteQueued = true;
+      queueMicrotask(() => {
+        promoteQueued = false;
+        promoteToTopLayer();
+      });
+    };
+
     window.addEventListener("mousemove", moveHandler, { passive: true });
     window.addEventListener("keydown", keyDownHandler);
     document.addEventListener("mouseleave", windowLeaveHandler);
+    document.addEventListener("toggle", handleTopLayerToggle, true);
     window.addEventListener("mouseover", enterHandler as EventListener);
     window.addEventListener("scroll", scrollHandler, { passive: true });
     window.addEventListener("mousedown", mouseDownHandler);
@@ -313,11 +343,18 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
       window.removeEventListener("mousemove", moveHandler);
       window.removeEventListener("keydown", keyDownHandler);
       document.removeEventListener("mouseleave", windowLeaveHandler);
+      document.removeEventListener("toggle", handleTopLayerToggle, true);
       window.removeEventListener("mouseover", enterHandler as EventListener);
       window.removeEventListener("scroll", scrollHandler);
       window.removeEventListener("mousedown", mouseDownHandler);
       window.removeEventListener("mouseup", mouseUpHandler);
       if (activeTarget) cleanupTarget(activeTarget);
+      try {
+        if (typeof cursor.hidePopover === "function" && cursor.matches(":popover-open")) {
+          cursor.hidePopover();
+        }
+      } catch {
+      }
       spinTl.current?.kill();
       document.body.classList.remove("custom-cursor-active");
       targetCornerPositionsRef.current = null;
@@ -332,8 +369,9 @@ const TargetCursor: React.FC<TargetCursorProps> = ({
   return (
     <div
       ref={cursorRef}
+      popover="manual"
       aria-hidden="true"
-      className="fixed top-0 left-0 w-0 h-0 pointer-events-none z-[9999] opacity-0 transition-opacity duration-150"
+      className="target-cursor-layer pointer-events-none z-[9999] opacity-0 transition-opacity duration-150"
       style={{ willChange: "transform" }}
     >
       <div
