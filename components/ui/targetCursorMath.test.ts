@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   computeCornerTargets,
   computeRestingCornerOffsets,
+  isTargetBlockedByInert,
   lerpCornerOffsets,
+  shouldPromoteCursorForToggle,
 } from "./targetCursorMath";
 
 describe("targetCursorMath", () => {
@@ -61,5 +63,33 @@ describe("targetCursorMath", () => {
       expect(Number.isFinite(point.x)).toBe(true);
       expect(Number.isFinite(point.y)).toBe(true);
     }
+  });
+
+  it("promotes the cursor only when another element opens in the top layer", () => {
+    const cursorEl = {} as Element;
+    const modalEl = {} as Element;
+
+    const openOther = { target: modalEl, newState: "open" } as unknown as Event;
+    const closeOther = { target: modalEl, newState: "closed" } as unknown as Event;
+    const openSelf = { target: cursorEl, newState: "open" } as unknown as Event;
+    const missingState = { target: modalEl } as unknown as Event;
+
+    expect(shouldPromoteCursorForToggle(openOther, cursorEl)).toBe(true);
+    expect(shouldPromoteCursorForToggle(closeOther, cursorEl)).toBe(false);
+    expect(shouldPromoteCursorForToggle(openSelf, cursorEl)).toBe(false);
+    expect(shouldPromoteCursorForToggle(missingState, cursorEl)).toBe(false);
+  });
+
+  it("detects targets blocked by an inert ancestor", () => {
+    const inertTarget = {
+      closest: (selector: string) => (selector === "[inert]" ? ({} as Element) : null),
+    } as unknown as Element;
+    const activeTarget = {
+      closest: () => null,
+    } as unknown as Element;
+
+    expect(isTargetBlockedByInert(inertTarget)).toBe(true);
+    expect(isTargetBlockedByInert(activeTarget)).toBe(false);
+    expect(isTargetBlockedByInert(null)).toBe(false);
   });
 });

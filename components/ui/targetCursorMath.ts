@@ -56,3 +56,13 @@ export function lerpCornerOffsets(
     };
   });
 }
+
+export function shouldPromoteCursorForToggle(event: Event, cursorEl: Element): boolean {
+  if (event.target === cursorEl) return false;
+  return (event as { newState?: string }).newState === "open";
+}
+
+export function isTargetBlockedByInert(target: Element | null): boolean {
+  if (!target || typeof target.closest !== "function") return false;
+  return Boolean(target.closest("[inert]"));
+}
